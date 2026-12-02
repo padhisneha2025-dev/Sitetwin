@@ -37,3 +37,38 @@ C) Python cannot call REST APIs
 D) FastAPI blocks LLM imports  
 
 *(Answers: Q1=C, Q2=B, Q3=C, Q4=B, Q5=B — Sneha scored 5/5 on 2026-12-02.)*
+
+
+---
+
+## Milestone 2 Questions (Pydantic, SQLite, Error Handling, AI Guardrails)
+
+**Q6.** Why do we write `evidence: list[Evidence] = Field(default_factory=list)` instead of `evidence: list[Evidence] = []` in Pydantic?  
+A) `= []` causes a syntax error in Python 3.11  
+B) `default_factory=list` creates a fresh list per instance instead of risking shared mutable state  
+C) `= []` converts the list into a tuple  
+D) `default_factory` skips Pydantic validation  
+
+**Q7.** In SQLite on Windows, why do we wrap `get_connection()` in `contextlib.closing(...)`?  
+A) `with sqlite3.connect(...)` commits/rolls back transactions but does not close the file handle, which can keep the `.db` file locked  
+B) `closing(...)` automatically encrypts the database  
+C) `closing(...)` makes `SELECT` queries run in parallel  
+D) Without `closing(...)`, SQLite drops all tables on exit  
+
+**Q8.** Why do we pass `?` placeholders (`conn.execute(sql, params)`) instead of Python f-strings in SQL queries?  
+A) f-strings do not work inside functions  
+B) Parameterized queries prevent SQL injection by separating SQL structure from user data  
+C) `?` placeholders automatically index every column  
+D) SQLite rejects f-strings with a syntax error  
+
+**Q9.** In SiteTwin's Claim Verifier (`verifier.py`), what happens if an AI-generated `Finding` has an empty `evidence` list (`[]`)?  
+A) It is deleted silently  
+B) Its provenance is promoted to `OBSERVED`  
+C) Its provenance is downgraded to `UNCERTAIN` with a warning  
+D) It triggers an automatic database wipe  
+
+**Q10.** Why does `ai_service.generate_structured(...)` accept an optional `client=None` parameter?  
+A) So Streamlit can pass its UI state to Gemini  
+B) So unit tests can inject a mock/fake client without calling the live Gemini API  
+C) Because `google-genai` requires two clients per call  
+D) To bypass `.env` validation in production  

@@ -18,5 +18,5 @@ Tracks concepts learned, mistakes caught and fixed, and viva/interview questions
 - **Concepts Learned:** Red-Green TDD cycle (`test_health.py` failed before `main.py`, passed after); single source of truth (`app.version`); timezone-aware UTC timestamps (`datetime.now(timezone.utc)`); `httpx` fail-fast timeouts and `raise_for_status()`.
 - **Milestone 1 Quiz:** 5/5 (100% — secret hygiene, environment isolation, FastAPI 422 validation, Agile DoD, deterministic vs LLM separation).
 
-## Milestone 2 — Shared Infrastructure & Evidence Spine (In Progress)
-- **Concepts:** Externalized versioned configuration (`assumptions.yaml` + `.env`), Evidence Ledger (`Finding` + `Provenance`).
+## Milestone 2 — Shared Infrastructure & Evidence Spine (Done — 12/12 tests passing)
+- **Concepts:** Externalized versioned configuration (`assumptions.yaml` + `.env`), Evidence Ledger (`Finding` + `Provenance`), `default_factory`, `(str, Enum)` JSON serialization, FastAPI `AppError` -> `ErrorResponse` exception handler, SQLite `closing()` & parameterized `?` queries, `model_copy(update=...)`, regex Claim Verifier (`re.IGNORECASE` pitfall), Dependency Injection (`client=None`) in `ai_service.py`, and clearing `@lru_cache` before/after tests.

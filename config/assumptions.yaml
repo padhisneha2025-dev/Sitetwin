@@ -1,0 +1,35 @@
+config_version: "1.0.0"
+effective_date: "2026-12-02"
+
+ai:
+  provider: "google-genai"
+  model_id: "gemini-2.5-flash"
+  timeout_seconds: 20
+  max_retries: 1
+  max_chat_history_turns: 8
+
+uploads:
+  max_image_bytes: 5242880
+  allowed_mime_types: ["image/jpeg", "image/png"]
+
+planner:
+  cement_bags_per_sqft:
+    value: 0.40
+    unit: "bags/sqft"
+    source: "Preliminary residential baseline (non-structural)"
+  steel_kg_per_sqft:
+    value: 4.0
+    unit: "kg/sqft"
+    source: "Preliminary residential baseline (non-structural)"
+  sand_cft_per_sqft:
+    value: 1.8
+    unit: "cft/sqft"
+    source: "Preliminary residential baseline (non-structural)"
+  aggregate_cft_per_sqft:
+    value: 1.35
+    unit: "cft/sqft"
+    source: "Preliminary residential baseline (non-structural)"
+  base_cost_per_sqft_inr:
+    economy: 1650
+    standard: 2100
+    premium: 2750
