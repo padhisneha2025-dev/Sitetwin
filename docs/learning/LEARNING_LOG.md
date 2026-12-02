@@ -1,0 +1,22 @@
+# SiteTwin — Learning Log (`LEARNING_LOG.md`)
+
+Tracks concepts learned, mistakes caught and fixed, and viva/interview questions Sneha can answer with confidence.
+
+---
+
+## Milestone 0 — Audit & Scope Lock (2026-12-02)
+- **Concepts:** Vertical slices vs horizontal half-built layers; Scope Lock under tight deadlines; Provenance classes (`OBSERVED`, `AI_PREDICTED`, `CALCULATED`, `EXTERNAL`, `UNCERTAIN`) and why separating deterministic math from LLM interpretation prevents hallucinations.
+- **Environment Discovery:** Default Windows `python` / `py` alias pointed to blocked WindowsApps stubs; real Python 3.15 interpreter lives at `C:\Users\padhi\AppData\Local\Python\bin\python.exe`.
+- **Questions Sneha Can Answer:**
+  1. Why do we use Open-Meteo instead of hardcoding weather or faking an API response?
+  2. Why is Tier 1 locked before writing any module code?
+
+## Milestone 1 — Environment & Walking Skeleton (In Progress)
+- **Concepts:** Git initialization, Python `.venv` isolation, `.gitignore` vs `.env.example` secret hygiene, minimal justified dependency selection (`requirements.txt`).
+- **Completed:** Initialized `.git`, created `.venv` (`Python 3.15.0`), upgraded `pip` to `26.3`, verified ownership check on secret hygiene and `requirements.txt` choices.
+- **Environment Fix:** Windows Application Control blocked `.venv\Scripts\pip.exe` and `.venv` Python 3.15 NumPy `.pyd` DLLs; switched to pre-existing `sitetwin` Conda environment (`Python 3.11.18`), where `python -m pytest` passed `tests/api/test_health.py` (1 passed).
+- **Concepts Learned:** Red-Green TDD cycle (`test_health.py` failed before `main.py`, passed after); single source of truth (`app.version`); timezone-aware UTC timestamps (`datetime.now(timezone.utc)`); `httpx` fail-fast timeouts and `raise_for_status()`.
+- **Milestone 1 Quiz:** 5/5 (100% — secret hygiene, environment isolation, FastAPI 422 validation, Agile DoD, deterministic vs LLM separation).
+
+## Milestone 2 — Shared Infrastructure & Evidence Spine (In Progress)
+- **Concepts:** Externalized versioned configuration (`assumptions.yaml` + `.env`), Evidence Ledger (`Finding` + `Provenance`).

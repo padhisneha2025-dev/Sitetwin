@@ -1,0 +1,14 @@
+# Secrets & local environment
+.env
+.venv/
+venv/
+
+# Python cache & test artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local runtime DB & temp uploads
+data/*.db
+data/*.sqlite
+*.log
