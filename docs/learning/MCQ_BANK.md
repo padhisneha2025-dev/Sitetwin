@@ -220,3 +220,40 @@ A) Streamlit cannot import `os`
 B) Secrets must stay out of UI code and Git, and only the FastAPI backend needs the key to call Gemini  
 C) `.env` encrypts strings automatically  
 D) FastAPI blocks frontend requests with keys  
+
+*(Answers: Q26=B, Q27=A, Q28=B, Q29=B, Q30=B — Sneha scored 5/5 on 2026-12-02.)*
+
+
+---
+
+## Milestones 7 & 8 Questions (Testing, Benchmarking, Git, Security)
+
+**Q31.** Why do we report **median** latency instead of **mean** latency across 5 runs when benchmarking endpoints?  
+A) Python has no `mean` function  
+B) Median resists distortion from a single cold-start or OS scheduling spike  
+C) Mean always returns an integer  
+D) Median multiplies latency by 5  
+
+**Q32.** Which HTTP status code does `validate_and_decode_image` raise when an uploaded file exceeds `max_image_bytes`?  
+A) `200 OK`  
+B) `404 Not Found`  
+C) `413 Payload Too Large` (Content Too Large)  
+D) `500 Internal Server Error`  
+
+**Q33.** Why did `python scripts/benchmark_endpoints.py` initially raise `ModuleNotFoundError: No module named 'backend'` until `sys.path.insert` was added?  
+A) Running `python scripts/file.py` puts `scripts/` on `sys.path` instead of the project root  
+B) `scripts/` cannot import `time`  
+C) FastAPI blocks scripts  
+D) `pytest.ini` deleted `backend`  
+
+**Q34.** Before zipping the project for SkillWallet submission, which files must be excluded from the ZIP and Git?  
+A) `README.md` and `config/assumptions.yaml`  
+B) `.env` (real API keys), local runtime `.db` files, `.venv/`, and `__pycache__/`  
+C) `tests/` and `docs/`  
+D) `requirements.txt` and `.env.example`  
+
+**Q35.** Why should you test Google Drive documentation and demo-video links in a **logged-out / Incognito browser** before submitting?  
+A) Incognito compresses video files  
+B) To verify sharing is set to *"Anyone with the link: Viewer"* so evaluators aren't blocked by an access-denied screen  
+C) SmartBridge deletes links opened while signed in  
+D) Google Drive disables PDFs in normal tabs  

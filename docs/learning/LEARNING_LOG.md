@@ -37,3 +37,8 @@ Tracks concepts learned, mistakes caught and fixed, and viva/interview questions
 
 ## Milestone 6 — Daily Site Assistant & Construction Chatbot (Done — Kanban 5.1 & 5.2)
 - **Concepts:** Graceful degradation (keeping deterministic `CALCULATED` task readiness alive even if Gemini summary fails); prompt grounding without altering inputs; sliding-window chat history trimming (`max_turns * 2`); explicit honesty ("no RAG retrieval").
+
+
+## Milestones 7 & 8 — QA, Benchmarking & Documentation (2026-12-02)
+- **Concepts:** Edge-case test coverage (magic-byte spoofing, oversized `413`, corrupt payloads, `NaN`, stale weather, bad LLM JSON `502`, missing config), `sys.path` in standalone `scripts/`, median latency benchmarking (`time.perf_counter()`), honest separation of mocked vs live provider tests, full SmartBridge Phase 1–6 traceability.
+- **Verification:** `python -m pytest -v` -> **51 passed in 1.89s**; `scripts/benchmark_endpoints.py` -> `2.27 ms` to `18.62 ms` median across 5 runs per endpoint.
