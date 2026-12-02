@@ -109,3 +109,77 @@ A) Python raises an `ImportError` if two files have functions with the same name
 B) It violates DRY: bug fixes or YAML format changes have to be updated in multiple places, risking drift  
 C) FastAPI refuses to start with duplicate private function names  
 D) `pytest` skips files that share helper names  
+
+*(Answers: Q11=B, Q12=B, Q13=C, Q14=C, Q15=B — Sneha scored 5/5 on 2026-12-02.)*
+
+
+---
+
+## Milestone 4 Questions (External APIs, Boundary Testing, Timezones)
+
+**Q16.** Why do we pass `timezone=GMT` when querying Open-Meteo for construction site weather?  
+A) Open-Meteo only supports India if GMT is passed  
+B) Comparing a GMT/UTC observation timestamp against `datetime.now(timezone.utc)` prevents local timezone skew when computing `age_minutes`  
+C) GMT makes wind speeds higher  
+D) It disables HTTPS  
+
+**Q17.** In boundary-value testing for `max_wind_kmh_caution = 25.0` and `max_wind_kmh_nogo = 40.0`, which set of test values best verifies the boundaries?  
+A) `0, 100`  
+B) `24.9, 25.0, 39.9, 40.0`  
+C) `10, 20, 30`  
+D) `-5, 0`  
+
+**Q18.** Which HTTP status code is most appropriate when an upstream weather API times out before responding?  
+A) `200 OK`  
+B) `422 Unprocessable Entity`  
+C) `504 Gateway Timeout`  
+D) `201 Created`  
+
+**Q19.** Notice in `test_weather_api.py` we mocked `httpx.get`. Why must mocked provider tests be labelled separately from live provider checks?  
+A) Mocked tests prove your logic and error handling work against simulated payloads, not that the live third-party server is currently reachable  
+B) Pytest cannot run live HTTP tests  
+C) Mocked tests never run assertions  
+D) FastAPI blocks mocked responses  
+
+**Q20.** What happens in `weather_rules.py` if both a `CAUTION` rule (high temp) and a `NO-GO` rule (extreme wind) trigger at the same time?  
+A) `CAUTION` overrides `NO-GO`  
+B) `NO-GO` overrides `CAUTION`, and both reasons are returned  
+C) The function raises `ValueError`  
+D) It returns `GO`  
+
+*(Answers: Q16=B, Q17=B, Q18=C, Q19=A, Q20=B — Sneha scored 5/5 on 2026-12-02.)*
+
+
+---
+
+## Milestone 5 Questions (OpenCV, Image Security, Multimodal AI)
+
+**Q21.** Why does `validate_and_decode_image` check magic bytes (`\x89PNG...`, `\xff\xd8\xff`) instead of `filename.endswith(".png")`?  
+A) Magic bytes compress images automatically  
+B) Filenames can be spoofed by renaming any file to `.png`; leading header bytes verify actual image format  
+C) FastAPI strips file extensions  
+D) OpenCV only accepts uppercase extensions  
+
+**Q22.** In `detect_cracks`, why do we apply `cv2.dilate` to Canny edges before `cv2.findContours`?  
+A) To change BGR to RGB  
+B) To connect slightly broken 1-pixel edge segments into measurable contours  
+C) To blur the original image  
+D) To shrink the image resolution  
+
+**Q23.** Why do we draw green rectangles on `image_bgr.copy()` instead of directly on `image_bgr`?  
+A) `cv2.rectangle` crashes on the original array  
+B) To avoid mutating the caller's input image in place  
+C) Copying converts `uint8` to `float32`  
+D) OpenCV requires two copies to encode PNG  
+
+**Q24.** In `safety_service.py`, what happens if Gemini marks `image_clarity="unclear"`?  
+A) The API returns `200` with `Provenance.OBSERVED`  
+B) The API deletes the image from memory without returning anything  
+C) Findings are marked `Provenance.UNCERTAIN` with an `UNCLEAR_IMAGE` warning  
+D) The system automatically retries 10 times  
+
+**Q25.** Why do we pass `forbid_calculated_numbers=True` to `verify_ai_finding` in Safety Check?  
+A) So Gemini cannot sneak fabricated repair prices or material quantities into safety claims  
+B) Because Pydantic forbids integers inside `Finding`  
+C) To delete all numbers from the database  
+D) To convert INR to USD  

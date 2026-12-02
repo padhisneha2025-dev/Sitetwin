@@ -25,3 +25,11 @@ Tracks concepts learned, mistakes caught and fixed, and viva/interview questions
 
 ## Milestone 3 — Construction Planner & Property Valuation (Done — API + UI + Tests)
 - **Concepts:** Pure calculation functions vs I/O wrappers, `allow_inf_nan=False`, `math.isfinite`, `isinstance(x, bool)` in Python, `TestClient` `lifespan` context manager, pagination bounds (`Query(ge=1, le=200)`), `sys.path` in Streamlit, DRY helper extraction (`extract_numeric`), `INSUFFICIENT_DATA` vs fabricating estimates, explicit `DEMO DATA` disclosures.
+
+
+## Milestone 4 — Weather Advisory (Done — Open-Meteo + Rule Engine + UI + Tests)
+- **Concepts:** Separating `EXTERNAL` observation findings from `CALCULATED` decision findings; UTC timezone alignment (`timezone=GMT`) for staleness checks; boundary-value testing (`24.9` vs `25.0`, `60.0` vs `61.0`); mapping upstream timeouts to `504` and bad responses to `502`.
+
+
+## Milestone 5 — Crack Observation & Safety Check (Done — OpenCV + Gemini Vision + UI + Tests)
+- **Concepts:** Magic-byte image validation vs spoofable filename extensions; OpenCV pipeline (`BGR2GRAY` -> `CLAHE` -> `GaussianBlur` -> `Canny` -> `dilate` -> `findContours` -> bounding box copy); multimodal Gemini Vision (`types.Part.from_bytes` + `response_schema`); downgrading `unclear` images and ungrounded claims to `UNCERTAIN` via `verify_ai_finding`.

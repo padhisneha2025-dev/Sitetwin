@@ -47,3 +47,41 @@ valuation:
     value: 0.10
     unit: "ratio"
     source: "Low/high valuation band (+/- 10%)"
+
+
+weather:
+  geocode_url: "https://geocoding-api.open-meteo.com/v1/search"
+  forecast_url: "https://api.open-meteo.com/v1/forecast"
+  timeout_seconds: 10
+  activities:
+    concrete_pour:
+      max_wind_kmh_caution: 30.0
+      max_wind_kmh_nogo: 50.0
+      max_rain_mm_caution: 1.0
+      max_rain_mm_nogo: 5.0
+      min_temp_c: 5.0
+      max_temp_c: 38.0
+      max_age_minutes: 60.0
+    crane_lift:
+      max_wind_kmh_caution: 25.0
+      max_wind_kmh_nogo: 40.0
+      max_rain_mm_caution: 2.0
+      max_rain_mm_nogo: 10.0
+      min_temp_c: 0.0
+      max_temp_c: 42.0
+      max_age_minutes: 60.0
+    exterior_painting:
+      max_wind_kmh_caution: 25.0
+      max_wind_kmh_nogo: 40.0
+      max_rain_mm_caution: 0.2
+      max_rain_mm_nogo: 1.0
+      min_temp_c: 10.0
+      max_temp_c: 36.0
+      max_age_minutes: 60.0
+
+
+crack:
+  clahe_clip_limit: 2.0
+  canny_low: 50
+  canny_high: 150
+  min_area_px: 50.0

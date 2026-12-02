@@ -1,11 +1,17 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, File, Query, UploadFile
 
 from backend.app.db.ledger import list_findings
 from backend.app.schemas.common import Finding
+from backend.app.schemas.crack import CrackResponse
 from backend.app.schemas.planner import PlannerRequest, PlannerResponse
+from backend.app.schemas.safety import SafetyResponse
 from backend.app.schemas.valuation import ValuationRequest, ValuationResponse
+from backend.app.schemas.weather import WeatherRequest, WeatherResponse
+from backend.app.services.crack_service import run_crack_observation
 from backend.app.services.planner_service import run_planner
+from backend.app.services.safety_service import run_safety_check
 from backend.app.services.valuation_service import run_valuation
+from backend.app.services.weather_service import run_weather
 
 router = APIRouter(prefix="/api/v1", tags=["SiteTwin"])
 
@@ -26,3 +32,21 @@ def get_ledger(module: str | None = None, limit: int = Query(default=25, ge=1, l
 def post_valuation(req: ValuationRequest) -> ValuationResponse:
     """Compute rate-table property valuation or return INSUFFICIENT_DATA."""
     return run_valuation(req)
+
+
+@router.post("/weather", response_model=WeatherResponse)
+def post_weather(req: WeatherRequest) -> WeatherResponse:
+    """Fetch Open-Meteo conditions and evaluate construction activity GO/CAUTION/NO-GO."""
+    return run_weather(req)
+
+
+@router.post("/crack", response_model=CrackResponse)
+async def post_crack(file: UploadFile = File(...)) -> CrackResponse:
+    """Detect candidate crack-like edge regions in an uploaded PNG/JPEG photo."""
+    return run_crack_observation(await file.read())
+
+
+@router.post("/safety", response_model=SafetyResponse)
+async def post_safety(file: UploadFile = File(...)) -> SafetyResponse:
+    """Run Gemini Vision safety screening on an uploaded PNG/JPEG photo."""
+    return run_safety_check(await file.read())
