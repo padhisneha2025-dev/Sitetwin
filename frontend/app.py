@@ -6,7 +6,9 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from frontend.components.ui_helpers import API_BASE_URL, call_api
+from frontend.views.chat_view import render_chat
 from frontend.views.crack_view import render_crack
+from frontend.views.daily_view import render_daily
 from frontend.views.planner_view import render_planner
 from frontend.views.safety_view import render_safety
 from frontend.views.valuation_view import render_valuation
@@ -25,7 +27,16 @@ with st.sidebar:
         st.warning(f"Backend unreachable at {API_BASE_URL}")
     tool = st.radio(
         "Workspace",
-        ["Construction Planner", "Property Valuation", "Weather Advisory", "Crack Observation", "Safety Check", "Evidence Ledger"],
+        [
+            "Construction Planner",
+            "Property Valuation",
+            "Weather Advisory",
+            "Crack Observation",
+            "Safety Check",
+            "Daily Site Assistant",
+            "Construction Chatbot",
+            "Evidence Ledger",
+        ],
     )
 
 if tool == "Construction Planner":
@@ -38,6 +49,10 @@ elif tool == "Crack Observation":
     render_crack()
 elif tool == "Safety Check":
     render_safety()
+elif tool == "Daily Site Assistant":
+    render_daily()
+elif tool == "Construction Chatbot":
+    render_chat()
 elif tool == "Evidence Ledger":
     st.subheader("Evidence Ledger (Recent Findings)")
     ok, rows = call_api("GET", "/api/v1/ledger", params={"limit": 20})

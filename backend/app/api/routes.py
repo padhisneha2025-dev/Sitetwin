@@ -2,12 +2,16 @@ from fastapi import APIRouter, File, Query, UploadFile
 
 from backend.app.db.ledger import list_findings
 from backend.app.schemas.common import Finding
+from backend.app.schemas.chat import ChatRequest, ChatResponse
 from backend.app.schemas.crack import CrackResponse
+from backend.app.schemas.daily import DailyAssistantRequest, DailyAssistantResponse
 from backend.app.schemas.planner import PlannerRequest, PlannerResponse
 from backend.app.schemas.safety import SafetyResponse
 from backend.app.schemas.valuation import ValuationRequest, ValuationResponse
 from backend.app.schemas.weather import WeatherRequest, WeatherResponse
+from backend.app.services.chat_service import run_chat
 from backend.app.services.crack_service import run_crack_observation
+from backend.app.services.daily_service import run_daily_assistant
 from backend.app.services.planner_service import run_planner
 from backend.app.services.safety_service import run_safety_check
 from backend.app.services.valuation_service import run_valuation
@@ -50,3 +54,15 @@ async def post_crack(file: UploadFile = File(...)) -> CrackResponse:
 async def post_safety(file: UploadFile = File(...)) -> SafetyResponse:
     """Run Gemini Vision safety screening on an uploaded PNG/JPEG photo."""
     return run_safety_check(await file.read())
+
+
+@router.post("/daily-assistant", response_model=DailyAssistantResponse)
+def post_daily_assistant(req: DailyAssistantRequest) -> DailyAssistantResponse:
+    """Analyze task dependencies & resource shortages, plus optional AI briefing."""
+    return run_daily_assistant(req)
+
+
+@router.post("/chat", response_model=ChatResponse)
+def post_chat(req: ChatRequest) -> ChatResponse:
+    """Answer general construction questions using centralized Gemini with history trimming."""
+    return run_chat(req)

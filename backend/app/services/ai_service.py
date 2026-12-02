@@ -52,3 +52,25 @@ def generate_structured(
         except Exception as exc:
             raise AppError("AI_UPSTREAM_ERROR", "AI service request failed.", 502, str(exc)) from exc
     raise AppError("AI_INVALID_JSON", "AI output failed schema validation.", 502, str(last_err))
+
+
+def generate_text(
+    prompt: str,
+    system_instruction: str | None = None,
+    client: Any | None = None,
+) -> str:
+    """Call centralized Gemini model for plain-text responses (Chatbot & Daily Summary)."""
+    active_client, ai_cfg = _get_client(client)
+    cfg = types.GenerateContentConfig(system_instruction=system_instruction) if system_instruction else None
+    try:
+        resp = active_client.models.generate_content(
+            model=ai_cfg["model_id"], contents=prompt, config=cfg
+        )
+        text = (resp.text or "").strip()
+        if not text:
+            raise AppError("AI_EMPTY_RESPONSE", "AI returned an empty text response.", 502)
+        return text
+    except AppError:
+        raise
+    except Exception as exc:
+        raise AppError("AI_UPSTREAM_ERROR", "AI text generation failed.", 502, str(exc)) from exc

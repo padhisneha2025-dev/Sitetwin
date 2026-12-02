@@ -183,3 +183,40 @@ A) So Gemini cannot sneak fabricated repair prices or material quantities into s
 B) Because Pydantic forbids integers inside `Finding`  
 C) To delete all numbers from the database  
 D) To convert INR to USD  
+
+*(Answers: Q21=B, Q22=B, Q23=B, Q24=C, Q25=A — Sneha scored 5/5 on 2026-12-02.)*
+
+
+---
+
+## Milestone 6 Questions (Daily Assistant, Chatbot, Graceful Degradation)
+
+**Q26.** In `daily_service.py`, why must Gemini only *summarize* `analysis` after `analyze_daily_plan(...)` finishes, rather than computing task readiness itself?  
+A) Gemini cannot read JSON  
+B) Deterministic code guarantees repeatable dependency & shortage counts, while AI provides plain-language synthesis  
+C) FastAPI forbids calling Gemini before SQLite  
+D) Python cannot loop over dicts  
+
+**Q27.** In `trim_chat_history(history, max_turns=2)`, why do we slice `cleaned[-(max_turns * 2):]`?  
+A) Each turn consists of 2 messages (user + assistant), so slicing the tail keeps the most recent turns in chronological order  
+B) Python lists are 2-indexed  
+C) Gemini deletes the first 2 characters  
+D) It doubles the token limit  
+
+**Q28.** Why does SiteTwin's Chatbot explicitly state *"no RAG document retrieval"* in its UI and disclaimer?  
+A) RAG is illegal in Python  
+B) Engineering honesty: never claim retrieval-augmented grounding unless a real document retriever exists  
+C) Streamlit disables RAG automatically  
+D) Pydantic rejects RAG strings  
+
+**Q29.** What is "graceful degradation" in `run_daily_assistant` and `run_chat`?  
+A) Silently returning `0` for all shortages  
+B) Catching upstream AI failures and returning a clear `UNCERTAIN` fallback/warning instead of crashing the app  
+C) Deleting failed requests from logs  
+D) Retrying forever in an infinite loop  
+
+**Q30.** Why should `GEMINI_API_KEY` live in `.env` (and be read via `Settings`), never in `frontend/views/chat_view.py`?  
+A) Streamlit cannot import `os`  
+B) Secrets must stay out of UI code and Git, and only the FastAPI backend needs the key to call Gemini  
+C) `.env` encrypts strings automatically  
+D) FastAPI blocks frontend requests with keys  

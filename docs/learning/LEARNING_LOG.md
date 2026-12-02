@@ -33,3 +33,7 @@ Tracks concepts learned, mistakes caught and fixed, and viva/interview questions
 
 ## Milestone 5 — Crack Observation & Safety Check (Done — OpenCV + Gemini Vision + UI + Tests)
 - **Concepts:** Magic-byte image validation vs spoofable filename extensions; OpenCV pipeline (`BGR2GRAY` -> `CLAHE` -> `GaussianBlur` -> `Canny` -> `dilate` -> `findContours` -> bounding box copy); multimodal Gemini Vision (`types.Part.from_bytes` + `response_schema`); downgrading `unclear` images and ungrounded claims to `UNCERTAIN` via `verify_ai_finding`.
+
+
+## Milestone 6 — Daily Site Assistant & Construction Chatbot (Done — Kanban 5.1 & 5.2)
+- **Concepts:** Graceful degradation (keeping deterministic `CALCULATED` task readiness alive even if Gemini summary fails); prompt grounding without altering inputs; sliding-window chat history trimming (`max_turns * 2`); explicit honesty ("no RAG retrieval").
