@@ -38,3 +38,8 @@ def load_assumptions(path: Path | None = None) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"Assumptions YAML must be a mapping: {target}")
     return data
+
+
+def extract_numeric(entry: Any) -> float:
+    """Extract float from either a scalar config entry or a {value, unit, source} dict."""
+    return float(entry["value"]) if isinstance(entry, dict) else float(entry)

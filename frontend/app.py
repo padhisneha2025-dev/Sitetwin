@@ -1,29 +1,35 @@
-import os
-import httpx
+import sys
+from pathlib import Path
+
 import streamlit as st
 
-API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from frontend.components.ui_helpers import API_BASE_URL, call_api
+from frontend.views.planner_view import render_planner
+from frontend.views.valuation_view import render_valuation
 
 st.set_page_config(page_title="SiteTwin — Site Risk Operations", layout="wide")
 st.title("SiteTwin — Evidence-Grounded Site Operations")
 st.caption("Preliminary engineering & safety decision support — not a certified inspection.")
 
+with st.sidebar:
+    st.header("System Status")
+    ok, payload = call_api("GET", "/health")
+    if ok and isinstance(payload, dict):
+        st.success(f"API Online (v{payload['version']})")
+    else:
+        st.warning(f"Backend unreachable at {API_BASE_URL}")
+    tool = st.radio("Workspace", ["Construction Planner", "Property Valuation", "Evidence Ledger"])
 
-def fetch_health(base_url: str) -> tuple[bool, dict | str]:
-    """Query the FastAPI /health endpoint and return status without crashing UI."""
-    try:
-        resp = httpx.get(f"{base_url}/health", timeout=3.0)
-        resp.raise_for_status()
-        return True, resp.json()
-    except httpx.HTTPError as exc:
-        return False, f"Backend unreachable at {base_url}: {exc}"
-
-
-st.subheader("System Connection Check")
-ok, payload = fetch_health(API_BASE_URL)
-if ok and isinstance(payload, dict):
-    st.success(f"Backend online — {payload['service']} v{payload['version']}")
-    st.json(payload)
-else:
-    st.warning(str(payload))
-    st.info("Start the backend with: python -m uvicorn backend.app.main:app --reload")
+if tool == "Construction Planner":
+    render_planner()
+elif tool == "Property Valuation":
+    render_valuation()
+elif tool == "Evidence Ledger":
+    st.subheader("Evidence Ledger (Recent Findings)")
+    ok, rows = call_api("GET", "/api/v1/ledger", params={"limit": 20})
+    if ok and isinstance(rows, list):
+        st.json(rows) if rows else st.info("No findings recorded yet.")
+    else:
+        st.error(str(rows))

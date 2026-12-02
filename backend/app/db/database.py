@@ -1,8 +1,11 @@
 from contextlib import closing
+import json
 import sqlite3
 from pathlib import Path
 
 from backend.app.core.config import get_settings
+
+SEED_PATH = Path("data/rates_seed.json")
 
 
 def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
@@ -41,4 +44,14 @@ def init_db(db_path: Path | None = None) -> None:
             )
             """
         )
+        count = conn.execute("SELECT COUNT(*) FROM valuation_rates").fetchone()[0]
+        if count == 0 and SEED_PATH.exists():
+            rows = json.loads(SEED_PATH.read_text(encoding="utf-8"))
+            conn.executemany(
+                """
+                INSERT INTO valuation_rates (location, rate_per_sqft, currency, source, effective_date, is_demo)
+                VALUES (:location, :rate_per_sqft, :currency, :source, :effective_date, :is_demo)
+                """,
+                rows,
+            )
         conn.commit()

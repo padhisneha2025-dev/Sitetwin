@@ -20,3 +20,8 @@ Tracks concepts learned, mistakes caught and fixed, and viva/interview questions
 
 ## Milestone 2 — Shared Infrastructure & Evidence Spine (Done — 12/12 tests passing)
 - **Concepts:** Externalized versioned configuration (`assumptions.yaml` + `.env`), Evidence Ledger (`Finding` + `Provenance`), `default_factory`, `(str, Enum)` JSON serialization, FastAPI `AppError` -> `ErrorResponse` exception handler, SQLite `closing()` & parameterized `?` queries, `model_copy(update=...)`, regex Claim Verifier (`re.IGNORECASE` pitfall), Dependency Injection (`client=None`) in `ai_service.py`, and clearing `@lru_cache` before/after tests.
+- **Milestone 2 Quiz:** 5/5 (100% — `default_factory`, SQLite `closing()`, parameterized queries, ungrounded claim downgrade, DI mocking).
+
+
+## Milestone 3 — Construction Planner & Property Valuation (Done — API + UI + Tests)
+- **Concepts:** Pure calculation functions vs I/O wrappers, `allow_inf_nan=False`, `math.isfinite`, `isinstance(x, bool)` in Python, `TestClient` `lifespan` context manager, pagination bounds (`Query(ge=1, le=200)`), `sys.path` in Streamlit, DRY helper extraction (`extract_numeric`), `INSUFFICIENT_DATA` vs fabricating estimates, explicit `DEMO DATA` disclosures.

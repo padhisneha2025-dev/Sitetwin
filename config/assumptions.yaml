@@ -33,3 +33,17 @@ planner:
     economy: 1650
     standard: 2100
     premium: 2750
+
+valuation:
+  depreciation_per_year:
+    value: 0.01
+    unit: "ratio/year"
+    source: "Illustrative straight-line depreciation factor (non-certified)"
+  max_depreciation:
+    value: 0.40
+    unit: "ratio"
+    source: "Maximum age depreciation cap"
+  range_spread:
+    value: 0.10
+    unit: "ratio"
+    source: "Low/high valuation band (+/- 10%)"

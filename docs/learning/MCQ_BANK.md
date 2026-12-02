@@ -72,3 +72,40 @@ A) So Streamlit can pass its UI state to Gemini
 B) So unit tests can inject a mock/fake client without calling the live Gemini API  
 C) Because `google-genai` requires two clients per call  
 D) To bypass `.env` validation in production  
+
+*(Answers: Q6=B, Q7=A, Q8=B, Q9=C, Q10=B — Sneha scored 5/5 on 2026-12-02.)*
+
+
+---
+
+## Milestone 3 Questions (Deterministic Engines, API Testing, Data Honesty)
+
+**Q11.** Why should `TestClient(app)` be used inside a `with TestClient(app) as client:` block when testing endpoints that depend on database initialization?  
+A) It increases HTTP timeout limits  
+B) The `with` block triggers FastAPI's `lifespan` startup/shutdown events (such as `init_db()`)  
+C) Without `with`, `TestClient` cannot send `POST` requests  
+D) It automatically deletes the database before every assertion  
+
+**Q12.** Why does Pydantic's `Field(gt=0, allow_inf_nan=False)` reject `float("nan")` and `float("inf")`?  
+A) Python cannot add floats to ints  
+B) Standard JSON does not allow `NaN`/`Infinity`, and `float("inf") > 0` evaluates to `True`  
+C) FastAPI converts `NaN` to `0` automatically  
+D) Pydantic converts `inf` to a string  
+
+**Q13.** In Python, what does `isinstance(True, int)` evaluate to?  
+A) `False`  
+B) `TypeError`  
+C) `True`, because `bool` subclasses `int`  
+D) `None`  
+
+**Q14.** In SiteTwin's Property Valuation module, what should happen when a user queries a city that has no row in `valuation_rates`?  
+A) Return a hardcoded national average  
+B) Call Gemini to guess the city's property price  
+C) Return `status="INSUFFICIENT_DATA"` with `Provenance.UNCERTAIN` and `mid_value=None`  
+D) Return HTTP `200` with `0.0` INR  
+
+**Q15.** Why is it bad practice to duplicate a helper like `_num(...)` in multiple service files?  
+A) Python raises an `ImportError` if two files have functions with the same name  
+B) It violates DRY: bug fixes or YAML format changes have to be updated in multiple places, risking drift  
+C) FastAPI refuses to start with duplicate private function names  
+D) `pytest` skips files that share helper names  
