@@ -1,66 +1,80 @@
 # SiteTwin — Evidence-Grounded Construction Intelligence & Risk Operations Platform
 
-**SiteTwin** is a construction-operations prototype built with **FastAPI**, **Pydantic v2**, **OpenCV**, **SQLite**, **Streamlit**, and **Google Gemini** (`google-genai`).  
-Its core principle is **use AI for interpretation, deterministic code for calculation** — every module emits typed `Finding` records with explicit `Provenance` (`OBSERVED | AI_PREDICTED | CALCULATED | EXTERNAL | UNCERTAIN`) and deterministic **Claim Verification** guardrails.
+**SiteTwin** is a full-stack construction-operations platform built with **FastAPI**, **Pydantic v2**, **SQLite**, **OpenCV**, **Google Gemini** (`google-genai`), and a **"Site control room at dusk"** **React + Vite + TypeScript + Tailwind CSS** glassmorphism frontend (`frontend/`).
+
+Its core architecture enforces **use AI for interpretation, deterministic code for calculation** — every tool emits typed `Finding` records with mandatory `Provenance` (`OBSERVED | AI_PREDICTED | CALCULATED | EXTERNAL | UNCERTAIN`), guarded by deterministic **Claim Verification** and isolated per authenticated user and project.
 
 ---
 
-## Implemented Modules (7/7)
+## Implemented Modules & Platform Capabilities
 
-1. **Construction Planner** (`POST /api/v1/planner`) — Deterministic material quantities (`cement_bags`, `steel_kg`, `sand_cft`, `aggregate_cft`) and baseline INR cost from versioned `config/assumptions.yaml` (`CALCULATED`). *Preliminary estimate only — not a structural design.*
-2. **Property Valuation** (`POST /api/v1/valuation`) — Case-insensitive SQLite rate lookup (`data/rates_seed.json`, explicitly labelled `DEMO DATA`), age depreciation cap, and +/-10% band (`CALCULATED`). Returns explicit `INSUFFICIENT_DATA` (`UNCERTAIN`) for unseeded locations instead of inventing rates.
-3. **Weather Advisory** (`POST /api/v1/weather`) — Live **Open-Meteo** geocoding + current conditions (`EXTERNAL`) evaluated against activity-specific `GO / CAUTION / NO-GO` rules (`concrete_pour`, `crane_lift`, `exterior_painting`) including observation staleness checks (`CALCULATED`).
-4. **Crack Observation** (`POST /api/v1/crack`) — Magic-byte validated image upload -> OpenCV `grayscale -> CLAHE -> GaussianBlur -> Canny -> dilate -> findContours` pipeline returning bounding-box overlay PNG and `OBSERVED` pixel metrics. *Photos cannot establish structural safety; consult a structural engineer.*
-5. **Safety Check** (`POST /api/v1/safety`) — Magic-byte validated photo upload -> centralized Gemini Vision (`generate_structured`) -> `verify_ai_finding` Claim Verifier downgrading ungrounded, numeric-inventing, or unclear-image claims to `UNCERTAIN`. *Not a certified safety inspection.*
-6. **Daily Site Assistant** (`POST /api/v1/daily-assistant`) — Deterministic task dependency and per-task resource-gap analyzer (`CALCULATED`) with optional Gemini executive summary (`AI_PREDICTED`) and graceful `UNCERTAIN` fallback if AI is offline.
-7. **Construction Chatbot** (`POST /api/v1/chat`) — Centralized Gemini general assistant with sliding-window history trimming (`max_chat_history_turns`). *General information only — no RAG document retrieval.*
+1. **Authentication, RBAC & Project Isolation (`/api/v1/auth/*`, `/api/v1/projects/*`):**
+   - Salted memory-hard `hashlib.scrypt` password hashing (ADR-002), short-lived HS256 JWT access tokens in memory, and rotated `httpOnly` `SameSite=lax` refresh cookies.
+   - Login rate-limiting & account lockout (`429`), uniform error messages preventing account enumeration, `require_role("admin" | "site_manager" | "viewer")`, and strict per-user/per-project ownership checks (`403` on cross-user access).
+   - Documented admin bootstrap CLI (`scripts/create_admin.py`) — zero default admin passwords in source.
+   - Honest unconfigured states for email password reset (`not_configured`) and Google OAuth (`configured: false` unless `.env` credentials exist).
+2. **Construction Planner (`POST /api/v1/planner`):** Config-driven material & baseline cost estimation (`CALCULATED`), dynamically loaded from `config/assumptions.yaml` via `/api/v1/meta/options`. *Preliminary estimate only — not a structural design.*
+3. **Property Valuation (`POST /api/v1/valuation`):** SQLite rate lookup (`data/rates_seed.json`, `DEMO DATA`), age depreciation cap, and explicit `INSUFFICIENT_DATA` (`UNCERTAIN`) when a city is unrated.
+4. **Weather Advisory (`POST /api/v1/weather`):** Live **Open-Meteo** observations (`EXTERNAL`) evaluated against activity-specific `GO / CAUTION / NO-GO` rules and staleness checks (`CALCULATED`).
+5. **Crack Observation (`POST /api/v1/crack`):** Magic-byte validated image upload -> OpenCV `grayscale -> CLAHE -> GaussianBlur -> Canny -> dilate -> findContours` pipeline with interactive before/after comparison slider in React (`OBSERVED`). *Photos cannot establish structural safety.*
+6. **Safety Check (`POST /api/v1/safety`):** Magic-byte validated upload -> centralized Gemini Vision (`generate_structured`) -> `verify_ai_finding` downgrading unclear/ungrounded/numeric claims to `UNCERTAIN`, with severity filters in React. *Not a certified safety inspection.*
+7. **Daily Site Assistant (`POST /api/v1/daily-assistant`):** Deterministic dependency & per-task resource-gap analysis (`CALCULATED`) connected to project tasks, with optional Gemini briefing and graceful `UNCERTAIN` fallback.
+8. **Construction Chatbot (`POST /api/v1/chat`):** Centralized Gemini general assistant with sliding-window history trimming. *General information only — no RAG retrieval.*
+9. **Interactive Gantt, Risk Ledger & Admin Console:** Drag/shift/resize timeline bars with deterministic dependency conflict checks (`/projects/{id}/tasks`), filterable Evidence Ledger with print/PDF export, and Admin rate/role editors (`audit_log`).
 
-Shared **Evidence Ledger** (`GET /api/v1/ledger`) persists `Finding` records across all modules in SQLite.
+*(Archived Streamlit prototype remains preserved under `legacy/streamlit/` for reference.)*
 
 ---
 
-## Setup & Run (Windows Conda `sitetwin` — Python 3.11.18)
+## Setup & Run (Windows Conda `sitetwin`)
 
-1. **Activate environment:**
+1. **Activate Conda environment (`Python 3.11.18`, `Node v26.13.1`):**
    ```powershell
    conda activate sitetwin
    ```
 2. **Configure environment variables:**
-   Copy `.env.example` to `.env` and set `GEMINI_API_KEY`:
    ```powershell
    Copy-Item .env.example .env
    ```
-   *(Never commit `.env` to Git.)*
-3. **Start FastAPI backend:**
+   Fill in `GEMINI_API_KEY` and (for production) a 32+ char `JWT_SECRET` and `CORS_ORIGINS`. Never commit `.env`.
+3. **Optional — create an Admin user via CLI:**
+   ```powershell
+   python scripts/create_admin.py --email admin@sitetwin.local --name "Site Admin"
+   ```
+4. **Start FastAPI Backend (Terminal 1):**
    ```powershell
    python -m uvicorn backend.app.main:app --reload
    ```
-   OpenAPI Swagger docs: `http://127.0.0.1:8000/docs`
-4. **Start Streamlit frontend (in a second terminal):**
+5. **Start React Glassmorphism Frontend (Terminal 2):**
    ```powershell
-   conda activate sitetwin
-   python -m streamlit run frontend/app.py
+   cd frontend
+   npm run dev
    ```
+   Open `http://localhost:5173`.
 
 ---
 
-## Verification Status (Observed 2026-12-02)
+## Verification Status (Observed 2026-12-03)
 
-- **Automated Test Suite (`python -m pytest -v`):** **51 passed in 1.89s** across `tests/unit/`, `tests/api/`, and `tests/edge/`.
-  - *Note:* External Open-Meteo and Gemini calls in the automated `pytest` suite are mocked via dependency injection/`monkeypatch` so tests run deterministically offline; live API behavior is verified separately when `.env` is configured.
-- **Endpoint Median Latency (`python scripts/benchmark_endpoints.py`):** `2.27 ms` (`GET /health`) to `18.62 ms` (`POST /api/v1/crack`) across 5 runs per endpoint (see [performance.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/testing/performance.md)).
+- **Backend & Security/CI Suite (`python -m pytest -v`):** **62 passed in 8.41s** (0 failed, 0 warnings), covering unit, API, auth/lockout/rotation, cross-user project isolation (`403`), edge cases, and `test_guardrails.py` (enforcing zero blue/purple palette classes/hex and zero secret/rate-table literals).
+  - *Note:* Automated `pytest` mocks Open-Meteo and Gemini calls for deterministic offline execution.
+- **Frontend Component & TypeScript Build:**
+  - `npx vitest run` -> **3 passed (3)** (`KpiCard.test.tsx`, `GlassPanel.test.tsx`, `LoginForm.test.tsx`).
+  - `npm run build` (`tsc -b && vite build`) -> **0 TypeScript errors, built in 799ms**.
+- **Endpoint Latency Benchmark (`2026-12-02` baseline):** `2.27 ms` – `18.62 ms` median across 5 runs per endpoint in [performance.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/testing/performance.md).
 
 ---
 
 ## Explicit Limitations & Post-Deadline Roadmap
 
-- **Not Certified Engineering/Appraisal Software:** All outputs include mandatory non-certified disclaimers; seeded rates are `DEMO DATA`.
-- **No Custom ML Training or RAG:** Crack detection uses classical OpenCV edge/contour heuristics; Chatbot uses general Gemini prompting without document retrieval.
-- **Post-Deadline Roadmap (Tier 3):** Cross-Module Site Risk Register aggregator, quantitative benchmark on SDNET2018/CRACK500 (`evaluation/`), `technical-report.md`, and optional local RAG retrieval.
+- **Not Certified Engineering/Appraisal Software:** All outputs carry explicit non-certified disclaimers; seeded rates are `DEMO DATA`.
+- **No Custom ML Training, RAG, Email Delivery, or Live Camera Streams:** Unconfigured OAuth and email reset return honest disabled/not-configured states.
+- **Pending Browser Checks:** Automated Playwright E2E and `axe` CLI runs were not executed; manual browser walkthrough + screenshots are completed prior to submission.
+- **Roadmap (Tier 3):** Quantitative SDNET2018/CRACK500 evaluation harness (`evaluation/`), `technical-report.md`, optional local RAG retrieval, and optional `three.js` 3D panel.
 
 ---
 
 ## Documentation Index
-- Engineering Spec: [instructions.md](file:///c:/Users/padhi/Desktop/SiteTwin/instructions.md) | Mentor Rules: [agent.md](file:///c:/Users/padhi/Desktop/SiteTwin/agent.md) | Scope Lock: [00-scope-lock.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/00-scope-lock.md)
-- SmartBridge Phases: [Phase 1 Ideation](file:///c:/Users/padhi/Desktop/SiteTwin/docs/phase-1/ideation.md) · [Phase 2 Requirements](file:///c:/Users/padhi/Desktop/SiteTwin/docs/phase-2/requirements.md) · [Phase 3 Design](file:///c:/Users/padhi/Desktop/SiteTwin/docs/phase-3/design.md) · [Phase 4 Agile](file:///c:/Users/padhi/Desktop/SiteTwin/docs/phase-4/agile-planning.md) · [Phase 6 Test Report](file:///c:/Users/padhi/Desktop/SiteTwin/docs/phase-6/test-report.md) · [Demo Script](file:///c:/Users/padhi/Desktop/SiteTwin/docs/demonstration/demo-script.md)
-- SmartBridge Matrices: [Activity Traceability](file:///c:/Users/padhi/Desktop/SiteTwin/docs/smartbridge/activity-traceability-matrix.md) · [Assessment Matrix](file:///c:/Users/padhi/Desktop/SiteTwin/docs/smartbridge/assessment-evidence-matrix.md) · [Kanban Map](file:///c:/Users/padhi/Desktop/SiteTwin/docs/smartbridge/skillwallet-kanban-map.md) · [Submission Checklist](file:///c:/Users/padhi/Desktop/SiteTwin/docs/smartbridge/submission-checklist.md)
+- Specs & ADRs: [instructions.md](file:///c:/Users/padhi/Desktop/SiteTwin/instructions.md) · [agent.md](file:///c:/Users/padhi/Desktop/SiteTwin/agent.md) · [ADR-001 Frontend & Auth](file:///c:/Users/padhi/Desktop/SiteTwin/docs/decisions/001-frontend-and-auth-architecture.md) · [ADR-002 Stdlib Crypto](file:///c:/Users/padhi/Desktop/SiteTwin/docs/decisions/002-auth-crypto-stdlib.md)
+- Audits & Testing: [hardcoding-audit.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/testing/hardcoding-audit.md) · [test-report.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/phase-6/test-report.md) · [performance.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/testing/performance.md)
+- SmartBridge Evidence: [activity-traceability-matrix.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/smartbridge/activity-traceability-matrix.md) · [assessment-evidence-matrix.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/smartbridge/assessment-evidence-matrix.md) · [skillwallet-kanban-map.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/smartbridge/skillwallet-kanban-map.md) · [submission-checklist.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/smartbridge/submission-checklist.md)

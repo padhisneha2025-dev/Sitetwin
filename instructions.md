@@ -1,8 +1,8 @@
 # SiteTwin — Engineering Specification (`instructions.md`)
 
-**Version:** 1.0  
-**Scope Mode:** Tier 1 + Lean Tier 2 (Activities 5.1 & 5.2) Locked (Deadline: 2026-12-03, Solo: Sneha)  
-**Core Differentiator:** Evidence-grounded construction operations where every module writes `Finding` objects with mandatory provenance (`OBSERVED | AI_PREDICTED | CALCULATED | EXTERNAL | UNCERTAIN`) and deterministic Claim Verification guards AI outputs.
+**Version:** 2.0 (UI/UX, Auth & De-Hardcoding Upgrade)  
+**Scope Mode:** Path A — React + Vite + TS + Tailwind + Real FastAPI Auth + De-Hardcoding (Deadline: 2026-12-04, Solo: Sneha)  
+**Core Differentiator:** Evidence-grounded construction operations where every module writes `Finding` objects with mandatory provenance (`OBSERVED | AI_PREDICTED | CALCULATED | EXTERNAL | UNCERTAIN`), deterministic Claim Verification guards AI outputs, and every record is isolated per authenticated user & project.
 
 ---
 
@@ -38,14 +38,15 @@ Construction site teams often rely on disconnected spreadsheets, ad-hoc chats, a
 - **NFR-4 Maintainability:** All business rates, thresholds, model IDs, and coefficients live in `config/assumptions.yaml` or SQLite, never hardcoded in service functions.
 
 ## 6. Architecture & Stack
-- **API Layer:** FastAPI + Pydantic v2 + Uvicorn (`backend/app/api/`, `backend/app/main.py`)
-- **UI Layer:** Streamlit (`frontend/app.py`) calling FastAPI over HTTP
+- **API Layer:** FastAPI + Pydantic v2 + Uvicorn (`backend/app/api/`, `backend/app/main.py`) with CORS lock, security headers, and RBAC (`require_role`)
+- **UI Layer:** React + Vite + TypeScript + Tailwind CSS + Recharts (`frontend/`) using a **"Site control room at dusk" glassmorphism design system** (warm graphite `#151311`, frosted glass tokens, safety-amber `#f59e0b` & brass `#c9a66b`, strictly zero blue/purple/violet/indigo); legacy Streamlit UI archived under `legacy/streamlit/` until parity
+- **Auth & Isolation:** `users`, `projects`, `project_members`, `project_tasks`, `refresh_tokens`, `audit_log`; Argon2/bcrypt password hashing, login lockout, JWT access + httpOnly refresh cookies
 - **Domain Services & Rules:** `backend/app/services/`, `backend/app/rules/`
 - **AI Integration:** Single centralized `backend/app/services/ai_service.py` using `google-genai`, reading model ID, timeout, and retry settings from config.
 - **Computer Vision:** `opencv-python-headless` + `numpy`
-- **Storage:** SQLite (`sqlite3`) for valuation rates and Evidence Ledger (`findings` table)
-- **Configuration:** YAML (`config/assumptions.yaml`) + `.env` (`GEMINI_API_KEY`, API base URL)
-- **Testing:** `pytest` across `tests/unit/`, `tests/api/`, `tests/edge/`
+- **Storage:** SQLite (`sqlite3`) for users, projects, tasks, valuation rates, audit log, and Evidence Ledger (`findings`)
+- **Configuration:** YAML (`config/assumptions.yaml`) + `.env` (`GEMINI_API_KEY`, `JWT_SECRET`, `CORS_ORIGINS`, `UPLOAD_DIR`, `VITE_API_BASE_URL`)
+- **Testing:** `pytest` across `tests/unit/`, `tests/api/`, `tests/edge/`, auth & cross-user isolation tests, CI no-hardcoding guard, plus Vitest/Playwright/axe frontend checks
 
 ## 7. Shared Data Contracts (`backend/app/schemas/common.py`)
 - `Provenance`: `OBSERVED | AI_PREDICTED | CALCULATED | EXTERNAL | UNCERTAIN`

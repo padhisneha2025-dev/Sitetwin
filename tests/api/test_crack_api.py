@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.core.config import get_settings
 from backend.app.main import app
+from tests.conftest import register_and_login
 
 
 def test_crack_endpoint_valid_png_and_fake_upload(
@@ -21,14 +22,15 @@ def test_crack_endpoint_valid_png_and_fake_upload(
     assert ok
 
     with TestClient(app) as client:
-        resp = client.post("/api/v1/crack", files={"file": ("wall.png", png.tobytes(), "image/png")})
+        headers = register_and_login(client)
+        resp = client.post("/api/v1/crack", headers=headers, files={"file": ("wall.png", png.tobytes(), "image/png")})
         assert resp.status_code == 200
         body = resp.json()
         assert body["region_count"] >= 1
         assert body["finding"]["provenance"] == "OBSERVED"
         assert len(body["overlay_png_base64"]) > 0
 
-        bad = client.post("/api/v1/crack", files={"file": ("fake.png", b"hello", "image/png")})
+        bad = client.post("/api/v1/crack", headers=headers, files={"file": ("fake.png", b"hello", "image/png")})
         assert bad.status_code == 400
         assert bad.json()["error_code"] == "UNSUPPORTED_IMAGE_TYPE"
     get_settings.cache_clear()

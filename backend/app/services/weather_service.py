@@ -32,11 +32,17 @@ def _age_minutes(observed_iso: str) -> float:
 
 
 def run_weather(
-    req: WeatherRequest, http_get: Any | None = None, db_path: Path | None = None
+    req: WeatherRequest,
+    http_get: Any | None = None,
+    db_path: Path | None = None,
+    user_id: str | None = None,
+    project_id: str | None = None,
 ) -> WeatherResponse:
     """Fetch live Open-Meteo observation, apply deterministic activity rules, and log Findings."""
     getter = http_get or httpx.get
     w_cfg = load_assumptions()["weather"]
+    if req.activity not in w_cfg["activities"]:
+        raise AppError("INVALID_ACTIVITY", f"Unknown activity: {req.activity}", 422)
     timeout = float(w_cfg["timeout_seconds"])
     geo = _fetch_json(w_cfg["geocode_url"], {"name": req.location.strip(), "count": 1, "format": "json"}, timeout, getter)
     results = geo.get("results") or []
@@ -81,8 +87,8 @@ def run_weather(
         provenance=Provenance.CALCULATED,
         evidence=[Evidence(source_type="rule_engine", reference=f"weather.activities.{req.activity}", detail=f"age={age}m")],
     )
-    save_finding(ext_f, db_path=db_path)
-    save_finding(rule_f, db_path=db_path)
+    save_finding(ext_f, db_path=db_path, user_id=user_id, project_id=project_id)
+    save_finding(rule_f, db_path=db_path, user_id=user_id, project_id=project_id)
     return WeatherResponse(
         activity=req.activity, decision=decision, reasons=reasons, observation=obs,
         data_source=ds, external_finding=ext_f, rule_finding=rule_f,

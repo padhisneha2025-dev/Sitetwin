@@ -32,7 +32,11 @@ def analyze_daily_plan(
 
 
 def run_daily_assistant(
-    req: DailyAssistantRequest, client: Any | None = None, db_path: Path | None = None
+    req: DailyAssistantRequest,
+    client: Any | None = None,
+    db_path: Path | None = None,
+    user_id: str | None = None,
+    project_id: str | None = None,
 ) -> DailyAssistantResponse:
     """Run deterministic plan check, optionally summarize via AI without altering facts."""
     raw_tasks = [t.model_dump() for t in req.tasks]
@@ -43,7 +47,7 @@ def run_daily_assistant(
         provenance=Provenance.CALCULATED,
         evidence=[Evidence(source_type="dependency_graph", reference="daily_plan", detail=json.dumps(analysis))],
     )
-    save_finding(rule_finding, db_path=db_path)
+    save_finding(rule_finding, db_path=db_path, user_id=user_id, project_id=project_id)
 
     ai_summary: str | None = None
     summary_finding: Finding | None = None
@@ -65,7 +69,7 @@ def run_daily_assistant(
                 provenance=Provenance.UNCERTAIN,
                 warnings=[WarningItem(code=exc.error_code, message=exc.message)],
             )
-        save_finding(summary_finding, db_path=db_path)
+        save_finding(summary_finding, db_path=db_path, user_id=user_id, project_id=project_id)
 
     return DailyAssistantResponse(
         ready_tasks=analysis["ready_tasks"],

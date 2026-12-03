@@ -3,16 +3,16 @@ from pathlib import Path
 
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from frontend.components.ui_helpers import API_BASE_URL, call_api
-from frontend.views.chat_view import render_chat
-from frontend.views.crack_view import render_crack
-from frontend.views.daily_view import render_daily
-from frontend.views.planner_view import render_planner
-from frontend.views.safety_view import render_safety
-from frontend.views.valuation_view import render_valuation
-from frontend.views.weather_view import render_weather
+from legacy.streamlit.components.ui_helpers import API_BASE_URL, call_api
+from legacy.streamlit.views.chat_view import render_chat
+from legacy.streamlit.views.crack_view import render_crack
+from legacy.streamlit.views.daily_view import render_daily
+from legacy.streamlit.views.planner_view import render_planner
+from legacy.streamlit.views.safety_view import render_safety
+from legacy.streamlit.views.valuation_view import render_valuation
+from legacy.streamlit.views.weather_view import render_weather
 
 st.set_page_config(page_title="SiteTwin — Site Risk Operations", layout="wide")
 st.title("SiteTwin — Evidence-Grounded Site Operations")

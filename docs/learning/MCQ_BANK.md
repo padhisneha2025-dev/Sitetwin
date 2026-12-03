@@ -257,3 +257,42 @@ A) Incognito compresses video files
 B) To verify sharing is set to *"Anyone with the link: Viewer"* so evaluators aren't blocked by an access-denied screen  
 C) SmartBridge deletes links opened while signed in  
 D) Google Drive disables PDFs in normal tabs  
+
+*(Answers: Q31=B, Q32=C, Q33=A, Q34=B, Q35=B — Sneha scored 5/5 on 2026-12-02. Total across all quizzes: 35/35.)*
+
+
+---
+
+## Upgrade Questions (Auth Security, React Architecture, De-Hardcoding)
+
+**Q36.** Why does `verify_password` and JWT signature validation use `hmac.compare_digest(a, b)` instead of `a == b`?  
+A) `==` does not work on strings in Python 3.11  
+B) `==` short-circuits on the first mismatching byte, creating a timing side-channel; `hmac.compare_digest` runs in constant time  
+C) `hmac.compare_digest` hashes the input automatically  
+D) `==` raises `ValueError` on hex strings  
+
+**Q37.** Why does SiteTwin store JWT access tokens in JavaScript memory (`inMemoryToken`) and refresh tokens in `httpOnly` cookies?  
+A) `localStorage` is readable by XSS scripts; in-memory access tokens + `httpOnly` refresh cookies resist XSS token theft while supporting session restore on `F5`  
+B) Browsers delete `localStorage` every 15 minutes  
+C) `httpOnly` cookies allow JavaScript to edit them easily  
+D) React state cannot store strings  
+
+**Q38.** Why did `POST /api/v1/auth/register` hard-assign `role="site_manager"` instead of reading `role` from the request body?  
+A) SQLite only stores one string per table  
+B) To prevent mass-assignment privilege escalation where a user registers themselves as `"admin"`  
+C) FastAPI forbids `role` fields in Pydantic models  
+D) `site_manager` cannot log in without it  
+
+**Q39.** In `App.tsx`, why do we use `let active = true` with `return () => { active = false }` inside `useEffect`?  
+A) To force an infinite re-render loop  
+B) To prevent stale async responses from updating state after the component unmounts or re-runs in StrictMode  
+C) Because Vite disables promises without it  
+D) To clear browser cookies on every render  
+
+**Q40.** Why does SiteTwin serve dropdown options (`quality_tiers`, `weather_activities`, `valuation_locations`) from `/api/v1/meta/options`?  
+A) React `<select>` tags cannot render static strings  
+B) Single source of truth: updating `config/assumptions.yaml` or SQLite rates updates the UI without editing or hardcoding frontend code  
+C) It speeds up `npm run build` by 10x  
+D) Pydantic rejects static HTML options  
+
+*(Answers: Q36=B, Q37=A, Q38=B, Q39=B, Q40=B — Sneha scored 5/5 on 2026-12-03. Grand total across all quizzes: 40/40.)*

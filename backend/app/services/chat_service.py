@@ -23,7 +23,13 @@ def trim_chat_history(history: list[dict[str, str]], max_turns: int) -> list[dic
     return cleaned[-(max_turns * 2) :]
 
 
-def run_chat(req: ChatRequest, client: Any | None = None, db_path: Path | None = None) -> ChatResponse:
+def run_chat(
+    req: ChatRequest,
+    client: Any | None = None,
+    db_path: Path | None = None,
+    user_id: str | None = None,
+    project_id: str | None = None,
+) -> ChatResponse:
     """Trim chat history, call centralized Gemini service, and emit Evidence Ledger Finding."""
     ai_cfg = load_assumptions()["ai"]
     trimmed = trim_chat_history([m.model_dump() for m in req.history], int(ai_cfg["max_chat_history_turns"]))
@@ -48,5 +54,5 @@ def run_chat(req: ChatRequest, client: Any | None = None, db_path: Path | None =
             warnings=[WarningItem(code=exc.error_code, message=exc.message)],
         )
 
-    save_finding(finding, db_path=db_path)
+    save_finding(finding, db_path=db_path, user_id=user_id, project_id=project_id)
     return ChatResponse(reply=reply, trimmed_history_count=len(trimmed), disclaimer=DISCLAIMER, finding=finding)

@@ -21,16 +21,19 @@ def detect_cracks(
     if image_bgr is None or image_bgr.size == 0:
         raise ValueError("image_bgr must be a non-empty NumPy array")
 
-    clip_limit = extract_numeric(cfg.get("clahe_clip_limit", 2.0))
-    canny_low = int(extract_numeric(cfg.get("canny_low", 50)))
-    canny_high = int(extract_numeric(cfg.get("canny_high", 150)))
-    min_area_px = extract_numeric(cfg.get("min_area_px", 50.0))
+    clip_limit = extract_numeric(cfg["clahe_clip_limit"])
+    tile_w, tile_h = (int(v) for v in cfg.get("clahe_tile_grid", [8, 8]))
+    blur_w, blur_h = (int(v) for v in cfg.get("blur_kernel", [5, 5]))
+    dil_w, dil_h = (int(v) for v in cfg.get("dilate_kernel", [3, 3]))
+    canny_low = int(extract_numeric(cfg["canny_low"]))
+    canny_high = int(extract_numeric(cfg["canny_high"]))
+    min_area_px = extract_numeric(cfg["min_area_px"])
 
     gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
-    clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=(8, 8)).apply(gray)
-    blurred = cv2.GaussianBlur(clahe, (5, 5), 0)
+    clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=(tile_w, tile_h)).apply(gray)
+    blurred = cv2.GaussianBlur(clahe, (blur_w, blur_h), 0)
     edges = cv2.Canny(blurred, canny_low, canny_high)
-    dilated = cv2.dilate(edges, np.ones((3, 3), dtype=np.uint8), iterations=1)
+    dilated = cv2.dilate(edges, np.ones((dil_w, dil_h), dtype=np.uint8), iterations=1)
     contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     annotated = image_bgr.copy()
@@ -45,7 +48,9 @@ def detect_cracks(
     return annotated, regions
 
 
-def run_crack_observation(raw_bytes: bytes, db_path: Path | None = None) -> CrackResponse:
+def run_crack_observation(
+    raw_bytes: bytes, db_path: Path | None = None, user_id: str | None = None, project_id: str | None = None
+) -> CrackResponse:
     """Validate uploaded photo, detect candidate edge regions, and log OBSERVED Finding."""
     _mime, image_bgr = validate_and_decode_image(raw_bytes)
     cfg = load_assumptions()["crack"]
@@ -61,7 +66,7 @@ def run_crack_observation(raw_bytes: bytes, db_path: Path | None = None) -> Crac
         evidence=[Evidence(source_type="opencv_contours", reference="crack_pipeline_v1", detail=f"regions={len(regions)}")],
         warnings=[WarningItem(code="ENGINEER_INSPECTION_REQUIRED", message=DISCLAIMER)],
     )
-    save_finding(finding, db_path=db_path)
+    save_finding(finding, db_path=db_path, user_id=user_id, project_id=project_id)
     return CrackResponse(
         region_count=len(regions), regions=regions, overlay_png_base64=overlay_b64,
         disclaimer=DISCLAIMER, finding=finding,

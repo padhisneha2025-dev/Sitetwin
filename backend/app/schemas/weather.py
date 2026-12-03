@@ -7,7 +7,7 @@ from backend.app.schemas.common import DataSource, Finding
 
 class WeatherRequest(BaseModel):
     location: str = Field(min_length=2, max_length=80)
-    activity: Literal["concrete_pour", "crane_lift", "exterior_painting"] = "concrete_pour"
+    activity: str = Field(min_length=2, max_length=50)
 
 
 class WeatherObservation(BaseModel):

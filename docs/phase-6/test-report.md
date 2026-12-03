@@ -1,49 +1,25 @@
-# Phase 6 — Functional, Edge-Case & Performance Test Report
+# Phase 6 — Functional, Security, Edge-Case & Frontend Test Report
 
-**Date Executed:** 2026-12-02  
-**Command:** `python -m pytest -v` (in `sitetwin` Conda env, `Python 3.11.18`, `pytest 9.2.0`)  
-**Actual Observed Result:** **51 passed in 1.89s** (0 failed, 0 skipped).
+**Latest Full Run:** 2026-12-03  
+**Backend Suite (`python -m pytest -v`):** **62 passed in 8.41s** (0 failed, 0 skipped, 0 warnings)  
+**Frontend Suite (`npx vitest run`):** **3 passed (3)** (`GlassPanel`, `KpiCard`, `LoginForm`)  
+**TypeScript + Vite Build (`npm run build`):** **0 errors, built in 799ms**
 
 ---
 
-## 1. Test Coverage Summary (Mocked vs Deterministic)
+## 1. Automated Verification Summary
 
-| Suite File | Category | Provider Mode | Tests | Observed Status |
-|---|---|---|---:|---|
-| `tests/api/test_health.py` | API Liveness | Local | 1 | 1 PASSED |
-| `tests/unit/test_config.py` | Config & Settings | Local | 2 | 2 PASSED |
-| `tests/unit/test_schemas.py` | Data Contracts | Local | 2 | 2 PASSED |
-| `tests/unit/test_ledger.py` | SQLite Ledger | Local (`tmp_path`) | 1 | 1 PASSED |
-| `tests/unit/test_verifier.py` | Claim Verifier | Deterministic | 3 | 3 PASSED |
-| `tests/unit/test_ai_service.py` | AI Retry / Schema / Key | Mocked Gemini | 3 | 3 PASSED |
-| `tests/unit/test_planner.py` | Planner Math & Ledger | Deterministic | 7 | 7 PASSED |
-| `tests/api/test_planner_api.py` | Planner & Ledger API | Local | 1 | 1 PASSED |
-| `tests/unit/test_valuation.py` | Valuation & Missing Rate | Deterministic + SQLite | 3 | 3 PASSED |
-| `tests/api/test_valuation_api.py` | Valuation API | Local | 1 | 1 PASSED |
-| `tests/unit/test_weather_rules.py` | Weather Boundaries | Deterministic | 8 | 8 PASSED |
-| `tests/api/test_weather_api.py` | Weather Service & API | Mocked Open-Meteo | 3 | 3 PASSED |
-| `tests/unit/test_crack.py` | OpenCV & Magic Bytes | Deterministic | 3 | 3 PASSED |
-| `tests/api/test_crack_api.py` | Crack Upload API | Local | 1 | 1 PASSED |
-| `tests/unit/test_safety.py` | Safety Verifier & Vision | Mocked Gemini | 3 | 3 PASSED |
-| `tests/unit/test_daily.py` | Daily Plan & Fallback | Deterministic + Mocked AI | 2 | 2 PASSED |
-| `tests/unit/test_chat.py` | History Trim & Fallback | Mocked Gemini | 3 | 3 PASSED |
-| `tests/api/test_remaining_apis.py` | Safety, Daily, Chat APIs | Mocked Gemini | 1 | 1 PASSED |
-| `tests/edge/test_edge_cases.py` | Edge & Security Cases | Mixed (Local + Mocked) | 3 | 3 PASSED |
-| **Total** | | | **51** | **51 PASSED (100%)** |
+| Suite / Check | Scope & Mode | Count | Observed Result |
+|---|---|---:|---|
+| `tests/unit/test_security.py` | Scrypt hashing, HS256 JWT mint/expiry, refresh hash | 3 | 3 PASSED |
+| `tests/unit/test_guardrails.py` | CI check: zero blue/purple palette, zero secrets/rate literals | 2 | 2 PASSED |
+| `tests/api/test_auth_and_isolation.py` | 401 unauth, lockout 429, refresh replay block, RBAC 403, cross-user project 403 | 3 | 3 PASSED |
+| `tests/api/test_workspace_and_admin.py` | Empty-state KPI summary, Gantt overlap conflicts, admin rate/audit | 2 | 2 PASSED |
+| Existing Unit, API & Edge Suites | Planner, Valuation, Weather (mocked), Crack, Safety (mocked), Daily, Chat (mocked), Edge cases | 52 | 52 PASSED |
+| `frontend/src/components/*.test.tsx` | React Testing Library (`GlassPanel`, `KpiCard`, `LoginForm`) | 3 | 3 PASSED |
+| `tsc -b && vite build` | Full TypeScript strict check & Vite production bundle | 1 | PASSED (799ms) |
 
-*(Note: During development on 2026-12-02, an initial live Open-Meteo call also succeeded before `weather_service.py`'s `http_get` default-argument bug was fixed and isolated to mocked testing.)*
+*(External Open-Meteo and Gemini calls in automated tests are mocked; Playwright E2E & axe CLI runs were not executed in this sprint and remain for manual browser verification.)*
 
-## 2. Edge-Case Verification Matrix
-- Empty upload (`b""`) -> `400 EMPTY_IMAGE` (PASS)
-- Oversized upload (`> 5,242,880 bytes`) -> `413 IMAGE_TOO_LARGE` (PASS)
-- Spoofed file extension (`GIF89a...` text/header) -> `400 UNSUPPORTED_IMAGE_TYPE` (PASS)
-- Corrupt PNG header payload -> `400 CORRUPT_IMAGE` (PASS)
-- Missing `assumptions.yaml` -> `FileNotFoundError` (PASS)
-- Stale weather observation (`95 min > 60 min`) -> `CAUTION` with staleness reason (PASS)
-- Invalid planner inputs (`0`, `-500`, `NaN`, unknown tier `"luxury"`/`"gold"`) -> `ValueError` / `422` (PASS)
-- Missing valuation city (`"Atlantis"` / `"Mars"`) -> `INSUFFICIENT_DATA` (`Provenance.UNCERTAIN`) (PASS)
-- Missing `GEMINI_API_KEY` -> `503 AI_NOT_CONFIGURED` (and graceful `UNCERTAIN` fallback in Daily/Chat) (PASS)
-- Invalid LLM JSON after retry -> `502 AI_INVALID_JSON` (PASS)
-
-## 3. Performance Measurements
-See [docs/testing/performance.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/testing/performance.md) (`2.27 ms` to `18.62 ms` median across 5 runs per endpoint).
+## 2. Performance Measurements
+Pre-upgrade API endpoint latency baseline recorded on 2026-12-02 (`2.27 ms` – `18.62 ms` median across 5 runs per endpoint): see [docs/testing/performance.md](file:///c:/Users/padhi/Desktop/SiteTwin/docs/testing/performance.md).

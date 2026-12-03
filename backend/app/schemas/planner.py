@@ -1,5 +1,3 @@
-from typing import Literal
-
 from pydantic import BaseModel, Field
 
 from backend.app.schemas.common import Finding
@@ -8,7 +6,7 @@ from backend.app.schemas.common import Finding
 class PlannerRequest(BaseModel):
     area_sqft: float = Field(gt=0, le=100000, allow_inf_nan=False)
     floors: int = Field(ge=1, le=50)
-    quality_tier: Literal["economy", "standard", "premium"] = "standard"
+    quality_tier: str = Field(min_length=2, max_length=40)
     building_type: str = Field(default="residential", min_length=2, max_length=50)
 
 

@@ -33,6 +33,12 @@ planner:
     economy: 1650
     standard: 2100
     premium: 2750
+  building_types: ["residential", "commercial", "industrial"]
+  defaults:
+    area_sqft: 1000
+    floors: 1
+    quality_tier: "standard"
+    building_type: "residential"
 
 valuation:
   depreciation_per_year:
@@ -82,6 +88,22 @@ weather:
 
 crack:
   clahe_clip_limit: 2.0
+  clahe_tile_grid: [8, 8]
+  blur_kernel: [5, 5]
+  dilate_kernel: [3, 3]
   canny_low: 50
   canny_high: 150
   min_area_px: 50.0
+
+gantt:
+  default_horizon_days: 30
+  default_duration_days: 3
+
+
+auth:
+  access_token_minutes: 15
+  refresh_token_days: 7
+  min_password_length: 8
+  max_failed_logins: 5
+  lockout_minutes: 15
+  roles: ["admin", "site_manager", "viewer"]

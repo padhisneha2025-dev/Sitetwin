@@ -18,7 +18,7 @@
 | 12 | Activity 5.1 — Construction Chatbot | `chat_service.py`, `tests/unit/test_chat.py`, `chat_view.py`, `activity-5.1.md` | Completed |
 | 13 | Activity 5.2 — Daily Site Assistant | `daily_service.py`, `tests/unit/test_daily.py`, `daily_view.py`, `activity-5.2.md` | Completed |
 | 14 | Activity 5.3 — Weather Advisory | `weather_service.py`, `weather_rules.py`, `test_weather_api.py`, `activity-5.3.md` | Completed |
-| 15 | Activity 6.1 — Integration & E2E Testing | `tests/api/*.py` (51/51 tests passing), `activity-6.1.md` | Completed |
-| 16 | Activity 6.2 — Validation & Edge-Case Testing | `tests/edge/test_edge_cases.py` (51/51 tests passing), `activity-6.2.md` | Completed |
-| 17 | Activity 6.3 — Deployment Readiness & Docs | `README.md`, `performance.md`, `demo-script.md`, `activity-6.3.md` | Completed |
+| 15 | Activity 6.1 — Integration & E2E Testing | `tests/api/*.py` (62/62 pytest + 3/3 Vitest passing), `activity-6.1.md` | Completed |
+| 16 | Activity 6.2 — Validation & Edge-Case Testing | `tests/edge/test_edge_cases.py`, `test_guardrails.py`, `activity-6.2.md` | Completed |
+| 17 | Activity 6.3 — Deployment Readiness & Docs | `README.md`, `hardcoding-audit.md`, `performance.md`, `demo-script.md`, `activity-6.3.md` | Completed |
 | 18 | Final Portal & Drive Submission | Code ZIP, PDF/Doc documentation link, Demo video link (logged-out verified) | To Do (Final Upload & Recording) |

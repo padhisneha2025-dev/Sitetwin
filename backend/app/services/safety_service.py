@@ -47,7 +47,11 @@ def build_safety_findings(ai_out: SafetyAIOutput) -> list[Finding]:
 
 
 def run_safety_check(
-    raw_bytes: bytes, client: Any | None = None, db_path: Path | None = None
+    raw_bytes: bytes,
+    client: Any | None = None,
+    db_path: Path | None = None,
+    user_id: str | None = None,
+    project_id: str | None = None,
 ) -> SafetyResponse:
     """Validate uploaded photo, invoke Gemini Vision, verify claims, and persist Findings."""
     mime, _decoded = validate_and_decode_image(raw_bytes)
@@ -60,7 +64,7 @@ def run_safety_check(
     )
     findings = build_safety_findings(ai_out)
     for f in findings:
-        save_finding(f, db_path=db_path)
+        save_finding(f, db_path=db_path, user_id=user_id, project_id=project_id)
     return SafetyResponse(
         image_clarity=ai_out.image_clarity,
         summary=ai_out.summary,

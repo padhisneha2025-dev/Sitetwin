@@ -1,7 +1,7 @@
 import json
 import streamlit as st
 
-from frontend.components.ui_helpers import call_api, render_finding
+from legacy.streamlit.components.ui_helpers import call_api, render_finding
 
 _DEMO_TASKS = json.dumps(
     [

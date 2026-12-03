@@ -55,11 +55,14 @@ def test_weather_service_missing_location_and_timeout(tmp_path: Path) -> None:
 
 
 def test_weather_api_route_with_monkeypatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.conftest import register_and_login
+
     monkeypatch.setenv("DB_PATH", str(tmp_path / "w_api.db"))
     get_settings.cache_clear()
     monkeypatch.setattr("backend.app.services.weather_service.httpx.get", _fake_http_factory(wind=28.0))
     with TestClient(app) as client:
-        resp = client.post("/api/v1/weather", json={"location": "Bengaluru", "activity": "crane_lift"})
+        headers = register_and_login(client)
+        resp = client.post("/api/v1/weather", headers=headers, json={"location": "Bengaluru", "activity": "crane_lift"})
         assert resp.status_code == 200
         assert resp.json()["decision"] == "CAUTION"
     get_settings.cache_clear()

@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.app.core.config import extract_numeric, load_assumptions
+from backend.app.core.errors import AppError
 from backend.app.db.ledger import save_finding
 from backend.app.schemas.common import Assumption, Evidence, Finding, Provenance, WarningItem
 from backend.app.schemas.planner import PlannerRequest, PlannerResponse
@@ -35,9 +36,13 @@ def calculate_plan(
     }
 
 
-def run_planner(req: PlannerRequest, db_path: Path | None = None) -> PlannerResponse:
+def run_planner(
+    req: PlannerRequest, db_path: Path | None = None, user_id: str | None = None, project_id: str | None = None
+) -> PlannerResponse:
     """Execute planner calculation, wrap into Evidence Ledger Finding, and persist."""
     cfg = load_assumptions()
+    if req.quality_tier.strip().lower() not in cfg["planner"]["base_cost_per_sqft_inr"]:
+        raise AppError("INVALID_QUALITY_TIER", f"Unknown quality_tier: {req.quality_tier}", 422)
     metrics = calculate_plan(req.area_sqft, req.floors, req.quality_tier, cfg)
     ver = str(cfg["config_version"])
     assumptions_used = [
@@ -59,5 +64,5 @@ def run_planner(req: PlannerRequest, db_path: Path | None = None) -> PlannerResp
         assumptions_used=assumptions_used,
         warnings=[WarningItem(code="PRELIMINARY_ONLY", message=DISCLAIMER, severity="info")],
     )
-    save_finding(finding, db_path=db_path)
+    save_finding(finding, db_path=db_path, user_id=user_id, project_id=project_id)
     return PlannerResponse(**metrics, disclaimer=DISCLAIMER, finding=finding)

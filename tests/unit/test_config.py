@@ -14,3 +14,14 @@ def test_settings_defaults_without_secret_leak() -> None:
     settings = Settings(_env_file=None)
     assert settings.app_env == "development"
     assert settings.gemini_api_key == ""
+
+
+def test_production_mode_refuses_weak_or_missing_jwt_secret() -> None:
+    import pytest
+
+    prod_bad = Settings(_env_file=None, app_env="production", jwt_secret="short")
+    with pytest.raises(RuntimeError):
+        prod_bad.effective_jwt_secret()
+
+    prod_ok = Settings(_env_file=None, app_env="production", jwt_secret="a" * 32)
+    assert len(prod_ok.effective_jwt_secret()) == 32

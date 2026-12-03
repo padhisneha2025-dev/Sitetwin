@@ -42,3 +42,8 @@ Tracks concepts learned, mistakes caught and fixed, and viva/interview questions
 ## Milestones 7 & 8 — QA, Benchmarking & Documentation (2026-12-02)
 - **Concepts:** Edge-case test coverage (magic-byte spoofing, oversized `413`, corrupt payloads, `NaN`, stale weather, bad LLM JSON `502`, missing config), `sys.path` in standalone `scripts/`, median latency benchmarking (`time.perf_counter()`), honest separation of mocked vs live provider tests, full SmartBridge Phase 1–6 traceability.
 - **Verification:** `python -m pytest -v` -> **51 passed in 1.89s**; `scripts/benchmark_endpoints.py` -> `2.27 ms` to `18.62 ms` median across 5 runs per endpoint.
+
+
+## Upgrade Sprint — Glassmorphism React UI, Real Auth & De-Hardcoding (2026-12-03)
+- **Concepts:** CSS custom property design tokens (`--st-*`), WCAG button contrast (`--st-on-accent`), `backdrop-filter` + reduce-transparency fallbacks, React `props` vs `state`, `useEffect` cleanup (`active = true`), `scrypt` vs encryption, `httpOnly` + `SameSite` cookies vs `localStorage`, timing side-channel defense (`hmac.compare_digest`), mass-assignment defense (`role="site_manager"`), CORS allowlists with credentials, SQLite `PRAGMA foreign_keys = ON`, idempotent schema migration, and CI colour/hardcoding guardrail tests.
+- **Verification:** `python -m pytest -v` -> **62 passed in 8.41s**; `npx vitest run` -> **3 passed**; `npm run build` -> **0 TS errors in 799ms**.

@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.core.config import get_settings
 from backend.app.main import app
+from tests.conftest import register_and_login
 
 
 def test_safety_daily_and_chat_endpoints_mocked(
@@ -31,21 +32,23 @@ def test_safety_daily_and_chat_endpoints_mocked(
     monkeypatch.setattr("backend.app.services.chat_service.generate_text", lambda *_a, **_kw: "Use IS 456 curing guidelines.")
 
     with TestClient(app) as client:
-        s_resp = client.post("/api/v1/safety", files={"file": ("site.png", png.tobytes(), "image/png")})
+        headers = register_and_login(client)
+        s_resp = client.post("/api/v1/safety", headers=headers, files={"file": ("site.png", png.tobytes(), "image/png")})
         assert s_resp.status_code == 200
         assert s_resp.json()["findings"][0]["provenance"] == "AI_PREDICTED"
 
         d_resp = client.post(
             "/api/v1/daily-assistant",
+            headers=headers,
             json={"tasks": [{"id": "T1", "name": "Pour", "depends_on": [], "required_resources": {"workers": 2}}], "available_resources": {"workers": 2}, "include_ai_summary": True},
         )
         assert d_resp.status_code == 200
         assert d_resp.json()["ready_tasks"] == ["T1"]
         assert d_resp.json()["summary_finding"]["provenance"] == "UNCERTAIN"
 
-        c_resp = client.post("/api/v1/chat", json={"message": "What is curing?", "history": []})
+        c_resp = client.post("/api/v1/chat", headers=headers, json={"message": "What is curing?", "history": []})
         assert c_resp.status_code == 200
         assert "no rag" in c_resp.json()["disclaimer"].lower()
-        assert client.post("/api/v1/chat", json={"message": "", "history": []}).status_code == 422
+        assert client.post("/api/v1/chat", headers=headers, json={"message": "", "history": []}).status_code == 422
 
     get_settings.cache_clear()

@@ -47,7 +47,9 @@ def compute_valuation(
     }
 
 
-def run_valuation(req: ValuationRequest, db_path: Path | None = None) -> ValuationResponse:
+def run_valuation(
+    req: ValuationRequest, db_path: Path | None = None, user_id: str | None = None, project_id: str | None = None
+) -> ValuationResponse:
     """Execute valuation lookup, emit Evidence Ledger Finding, and persist."""
     cfg = load_assumptions()["valuation"]
     rate_row = lookup_rate(req.location, db_path=db_path)
@@ -60,7 +62,7 @@ def run_valuation(req: ValuationRequest, db_path: Path | None = None) -> Valuati
             provenance=Provenance.UNCERTAIN,
             warnings=[WarningItem(code="INSUFFICIENT_DATA", message="Location not found in rate table.")],
         )
-        save_finding(finding, db_path=db_path)
+        save_finding(finding, db_path=db_path, user_id=user_id, project_id=project_id)
         return ValuationResponse(status="INSUFFICIENT_DATA", location=req.location.strip(), disclaimer=DISCLAIMER, finding=finding)
 
     ds = DataSource(name=rate_row["source"], is_demo=bool(rate_row["is_demo"]), effective_date=rate_row["effective_date"])
@@ -72,7 +74,7 @@ def run_valuation(req: ValuationRequest, db_path: Path | None = None) -> Valuati
         evidence=[Evidence(source_type="rate_table", reference=rate_row["location"], detail=f"{rate_row['rate_per_sqft']} {rate_row['currency']}/sqft")],
         warnings=warnings,
     )
-    save_finding(finding, db_path=db_path)
+    save_finding(finding, db_path=db_path, user_id=user_id, project_id=project_id)
     return ValuationResponse(
         status="ESTIMATED",
         location=rate_row["location"],

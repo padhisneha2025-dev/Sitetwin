@@ -59,13 +59,16 @@ def test_edge_missing_config_and_stale_weather(tmp_path: Path) -> None:
 def test_edge_invalid_dimensions_and_bad_llm_json(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from tests.conftest import register_and_login
+
     monkeypatch.setenv("DB_PATH", str(tmp_path / "edge.db"))
     get_settings.cache_clear()
     with TestClient(app) as client:
-        assert client.post("/api/v1/planner", json={"area_sqft": 0, "floors": 1}).status_code == 422
-        assert client.post("/api/v1/planner", json={"area_sqft": 1000, "floors": 0}).status_code == 422
-        assert client.post("/api/v1/planner", json={"area_sqft": 1000, "floors": 1, "quality_tier": "gold"}).status_code == 422
-        assert client.post("/api/v1/valuation", json={"location": "Mars", "area_sqft": 1000, "age_years": 2}).json()["status"] == "INSUFFICIENT_DATA"
+        headers = register_and_login(client)
+        assert client.post("/api/v1/planner", headers=headers, json={"area_sqft": 0, "floors": 1}).status_code == 422
+        assert client.post("/api/v1/planner", headers=headers, json={"area_sqft": 1000, "floors": 0}).status_code == 422
+        assert client.post("/api/v1/planner", headers=headers, json={"area_sqft": 1000, "floors": 1, "quality_tier": "gold"}).status_code == 422
+        assert client.post("/api/v1/valuation", headers=headers, json={"location": "Mars", "area_sqft": 1000, "age_years": 2}).json()["status"] == "INSUFFICIENT_DATA"
 
     from pydantic import BaseModel
 
