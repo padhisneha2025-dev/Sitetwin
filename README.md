@@ -1,6 +1,6 @@
 ![SiteTwin Logo](frontend/public/brand/sitetwin-wordmark.svg)
 
-# SiteTwin — Evidence-Grounded Construction Intelligence & Risk Operations Platform
+# SiteTwin - Evidence-Grounded Construction Intelligence & Risk Operations Platform
 
 **SiteTwin** is a full-stack construction-operations platform built with **FastAPI**, **Pydantic v2**, **SQLite (WAL mode)**, **OpenCV**, **Google Gemini**, and a **"Site control room at dusk"** **React + Vite + TypeScript + Tailwind CSS** glassmorphism frontend (`frontend/`).
 
