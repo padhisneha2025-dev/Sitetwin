@@ -24,7 +24,23 @@
 
 ---
 
-## 2. Cloud Production Deployment (Render / Railway Backend + Vercel / Netlify Frontend)
+## 2. One-Click Single-Origin Container Deployment (Railway / Render — Recommended)
+The repository includes a multi-stage `Dockerfile` (builds React `frontend/dist` and serves it from FastAPI on `/`), `.dockerignore`, `railway.toml`, and `render.yaml`. Because frontend and backend run behind a single HTTPS origin:
+- `SameSite=lax` + `Secure` httpOnly refresh cookies work without cross-site cookie issues.
+- `VITE_API_BASE_URL` defaults to `""` (relative `/api/v1/...` calls) in production builds.
+
+### Option A — Deploy on Render (Blueprint from GitHub)
+1. Push `main` (including `Dockerfile` and `render.yaml`) to `https://github.com/padhisneha2025-dev/Sitetwin`.
+2. In Render Dashboard (`https://dashboard.render.com`), choose **New -> Blueprint**, connect the `Sitetwin` GitHub repo, and enter `GEMINI_API_KEY`.
+3. `render.yaml` auto-generates `JWT_SECRET`, sets `APP_ENV=production` & `SERVE_FRONTEND=true`, and checks `/health`.
+4. After first deploy, update `CORS_ORIGINS` if Render assigns a custom subdomain (e.g. `https://<your-app>.onrender.com`).
+
+### Option B — Deploy on Railway (Docker + Persistent Volume)
+1. Connect the `Sitetwin` GitHub repo in Railway (`railway.toml` uses `Dockerfile` + `/health`).
+2. Add environment variables: `APP_ENV=production`, `SERVE_FRONTEND=true`, `JWT_SECRET=<32+ random chars>`, `GEMINI_API_KEY=<real Gemini key>`, `CORS_ORIGINS=https://<your-app>.up.railway.app`.
+3. Optional: attach a persistent Volume at `/var/data` and set `DB_PATH=/var/data/sitetwin.db` + `UPLOAD_DIR=/var/data/uploads`.
+
+## 3. Split-Origin Production Deployment (Render / Railway Backend + Vercel / Netlify Frontend)
 Because SiteTwin separates build-time React bundles from runtime FastAPI API configuration:
 
 1. **Backend (FastAPI + Persistent SQLite Volume):**
@@ -45,7 +61,7 @@ Because SiteTwin separates build-time React bundles from runtime FastAPI API con
 
 ---
 
-## 3. Clean Submission ZIP Packaging
+## 4. Clean Submission ZIP Packaging
 Run from the repository root to package source code, docs, tests, and config without `.env`, `.venv`, `node_modules`, or runtime SQLite `.db` files:
 
 ```powershell

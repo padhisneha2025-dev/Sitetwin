@@ -1,8 +1,11 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import os
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from backend.app.api.auth_routes import auth_router
 from backend.app.api.routes import router
@@ -65,12 +68,40 @@ def health_check() -> dict[str, str]:
     }
 
 
-@app.get("/")
-def root_info() -> dict[str, str]:
-    """Direct visitors from API root to OpenAPI docs and health endpoint."""
+def _frontend_dist_dir() -> Path | None:
+    """Return built SPA directory only when single-origin serving is enabled and index exists."""
+    explicit_dist = os.getenv("FRONTEND_DIST", "").strip()
+    serve_flag = os.getenv("SERVE_FRONTEND", "").strip().lower() in {"1", "true", "yes"}
+    is_prod = get_settings().app_env.lower() == "production"
+    if not (explicit_dist or serve_flag or is_prod):
+        return None
+    dist = Path(explicit_dist or "frontend/dist").resolve()
+    return dist if (dist / "index.html").is_file() else None
+
+
+@app.get("/", response_model=None)
+def root_info() -> FileResponse | dict[str, str]:
+    """Serve built SPA at root in single-origin deployments, or API metadata in dev."""
+    dist = _frontend_dist_dir()
+    if dist is not None:
+        return FileResponse(dist / "index.html")
     return {
         "service": "sitetwin-api",
         "message": "SiteTwin API is running. Visit /docs for Swagger UI or run the frontend UI.",
         "docs": "/docs",
         "health": "/health",
     }
+
+
+@app.get("/{full_path:path}", include_in_schema=False, response_model=None)
+def spa_fallback(full_path: str) -> FileResponse:
+    """Serve static frontend assets or SPA index.html for client-side routes."""
+    if full_path.startswith(("api/", "docs", "redoc", "openapi.json", "health")):
+        raise HTTPException(status_code=404, detail="Not found")
+    dist = _frontend_dist_dir()
+    if dist is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    candidate = (dist / full_path).resolve()
+    if full_path and candidate.is_relative_to(dist) and candidate.is_file():
+        return FileResponse(candidate)
+    return FileResponse(dist / "index.html")
