@@ -40,10 +40,58 @@ export interface MetaOptions {
   valuation_locations: string[];
   roles: string[];
   gantt_horizon_days: number;
+  custom_rate_limits?: { min: number; max: number };
+  formatting?: { locale: string; currency: string; maximum_fraction_digits: number };
   config_version: string;
 }
 
 let inMemoryToken: string | null = null;
+let metaCache: MetaOptions | null = null;
+let projectsCache: ProjectOut[] | null = null;
+const summaryCache = new Map<string, ProjectSummaryOut>();
+const ledgerCache = new Map<string, Finding[]>();
+const tasksCache = new Map<string, ProjectTaskOut[]>();
+const cacheListeners = new Set<() => void>();
+
+function notifyCacheChange(): void {
+  cacheListeners.forEach((fn) => fn());
+}
+
+export function subscribeWorkspaceCache(fn: () => void): () => void {
+  cacheListeners.add(fn);
+  return () => {
+    cacheListeners.delete(fn);
+  };
+}
+
+export function clearWorkspaceCache(): void {
+  metaCache = null;
+  projectsCache = null;
+  summaryCache.clear();
+  ledgerCache.clear();
+  tasksCache.clear();
+  notifyCacheChange();
+}
+
+export function invalidateProjectCache(projectId?: string, kind: "all" | "findings" | "tasks" = "all"): void {
+  if (!projectId) {
+    summaryCache.clear();
+    ledgerCache.clear();
+    if (kind === "all" || kind === "tasks") tasksCache.clear();
+    notifyCacheChange();
+    return;
+  }
+  summaryCache.delete(projectId);
+  for (const key of ledgerCache.keys()) {
+    if (key.startsWith(`${projectId}::`) || key.startsWith("::")) {
+      ledgerCache.delete(key);
+    }
+  }
+  if (kind === "all" || kind === "tasks") {
+    tasksCache.delete(projectId);
+  }
+  notifyCacheChange();
+}
 
 export function setAccessToken(token: string | null): void {
   inMemoryToken = token;
@@ -61,18 +109,33 @@ export function extractApiError(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+let refreshInFlight: Promise<TokenResponse | null> | null = null;
+let onSessionExpiredCb: (() => void) | null = null;
+
+export function setOnSessionExpired(cb: (() => void) | null): void {
+  onSessionExpiredCb = cb;
+}
+
 async function tryRefresh(): Promise<TokenResponse | null> {
-  const res = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-  });
-  if (!res.ok) {
-    inMemoryToken = null;
-    return null;
-  }
-  const data = (await res.json()) as TokenResponse;
-  inMemoryToken = data.access_token;
-  return data;
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        inMemoryToken = null;
+        return null;
+      }
+      const data = (await res.json()) as TokenResponse;
+      inMemoryToken = data.access_token;
+      return data;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
 }
 
 export async function apiFetch<T>(
@@ -97,6 +160,8 @@ export async function apiFetch<T>(
   if (res.status === 401 && retryOn401 && !path.startsWith("/api/v1/auth/")) {
     const refreshed = await tryRefresh();
     if (refreshed) return apiFetch<T>(path, options, false);
+    clearWorkspaceCache();
+    onSessionExpiredCb?.();
   }
 
   const body = await res.json().catch(() => ({}));
@@ -114,6 +179,7 @@ export const authApi = {
       credentials: "include",
     });
     inMemoryToken = null;
+    clearWorkspaceCache();
   },
   googleStatus: async (): Promise<{ configured: boolean }> => {
     const res = await fetch(`${API_BASE_URL}/api/v1/auth/google/status`);
@@ -122,16 +188,30 @@ export const authApi = {
 };
 
 export const projectsApi = {
-  list: () => apiFetch<ProjectOut[]>("/api/v1/projects"),
-  create: (name: string, location: string, stage = "planning") =>
-    apiFetch<ProjectOut>("/api/v1/projects", {
+  list: async () => {
+    if (projectsCache) return projectsCache;
+    const rows = await apiFetch<ProjectOut[]>("/api/v1/projects");
+    projectsCache = rows;
+    return rows;
+  },
+  create: async (name: string, location: string, stage = "planning") => {
+    const created = await apiFetch<ProjectOut>("/api/v1/projects", {
       method: "POST",
       body: JSON.stringify({ name, location, stage }),
-    }),
+    });
+    projectsCache = projectsCache ? [created, ...projectsCache] : null;
+    notifyCacheChange();
+    return created;
+  },
 };
 
 export const metaApi = {
-  options: () => apiFetch<MetaOptions>("/api/v1/meta/options"),
+  options: async () => {
+    if (metaCache) return metaCache;
+    const opts = await apiFetch<MetaOptions>("/api/v1/meta/options");
+    metaCache = opts;
+    return opts;
+  },
 };
 
 
@@ -154,8 +234,10 @@ export interface Finding {
   claim: string;
   provenance: string;
   evidence: EvidenceItem[];
-  assumptions_used: { id: string; value: number | string; unit: string; source: string; version: string }[];
+  assumptions_used: { id: string; value: number | string; unit: string; description?: string; source: string; version: string }[];
   confidence?: number | null;
+  amount_value?: number | null;
+  amount_unit?: string | null;
   warnings: WarningItem[];
 }
 
@@ -184,22 +266,67 @@ export interface ProjectTaskOut {
   updated_at: string;
 }
 
+export interface LocationOption {
+  name: string;
+  district?: string;
+  state?: string;
+  country: string;
+  hierarchy_path?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  has_rate: boolean;
+  rate_status?: string;
+  rate_per_sqft: number | null;
+  provider?: string;
+}
+
 export const workspaceApi = {
-  summary: (projectId: string) => apiFetch<ProjectSummaryOut>(`/api/v1/projects/${projectId}/summary`),
-  ledger: (projectId?: string, module?: string) => {
+  searchLocations: (q: string) => apiFetch<LocationOption[]>(`/api/v1/locations/search?q=${encodeURIComponent(q)}`),
+  getCachedSummary: (projectId: string): ProjectSummaryOut | null => summaryCache.get(projectId) ?? null,
+  summary: async (projectId: string) => {
+    const hit = summaryCache.get(projectId);
+    if (hit) return hit;
+    const data = await apiFetch<ProjectSummaryOut>(`/api/v1/projects/${projectId}/summary`);
+    summaryCache.set(projectId, data);
+    return data;
+  },
+  getCachedLedger: (projectId?: string, module?: string): Finding[] | null =>
+    ledgerCache.get(`${projectId ?? ""}::${module ?? ""}`) ?? null,
+  ledger: async (projectId?: string, module?: string) => {
+    const key = `${projectId ?? ""}::${module ?? ""}`;
+    const hit = ledgerCache.get(key);
+    if (hit) return hit;
     const q = new URLSearchParams();
     if (projectId) q.set("project_id", projectId);
     if (module) q.set("module", module);
     const qs = q.toString();
-    return apiFetch<Finding[]>(`/api/v1/ledger${qs ? `?${qs}` : ""}`);
+    const rows = await apiFetch<Finding[]>(`/api/v1/ledger${qs ? `?${qs}` : ""}`);
+    ledgerCache.set(key, rows);
+    return rows;
   },
-  listTasks: (projectId: string) => apiFetch<ProjectTaskOut[]>(`/api/v1/projects/${projectId}/tasks`),
-  createTask: (projectId: string, body: { name: string; start_day: number; duration_days: number; percent_complete?: number; depends_on?: string[]; required_resources?: Record<string, number> }) =>
-    apiFetch<ProjectTaskOut>(`/api/v1/projects/${projectId}/tasks`, { method: "POST", body: JSON.stringify(body) }),
-  updateTask: (projectId: string, taskId: string, body: { start_day?: number; duration_days?: number; percent_complete?: number }) =>
-    apiFetch<ProjectTaskOut>(`/api/v1/projects/${projectId}/tasks/${taskId}`, { method: "PATCH", body: JSON.stringify(body) }),
-  deleteTask: (projectId: string, taskId: string) =>
-    apiFetch<{ status: string }>(`/api/v1/projects/${projectId}/tasks/${taskId}`, { method: "DELETE" }),
+  getCachedTasks: (projectId: string): ProjectTaskOut[] | null => tasksCache.get(projectId) ?? null,
+  listTasks: async (projectId: string) => {
+    const hit = tasksCache.get(projectId);
+    if (hit) return hit;
+    const rows = await apiFetch<ProjectTaskOut[]>(`/api/v1/projects/${projectId}/tasks`);
+    tasksCache.set(projectId, rows);
+    return rows;
+  },
+  createTask: async (projectId: string, body: { name: string; start_day: number; duration_days: number; percent_complete?: number; depends_on?: string[]; required_resources?: Record<string, number> }) => {
+    const row = await apiFetch<ProjectTaskOut>(`/api/v1/projects/${projectId}/tasks`, { method: "POST", body: JSON.stringify(body) });
+    invalidateProjectCache(projectId, "tasks");
+    return row;
+  },
+  updateTask: async (projectId: string, taskId: string, body: { start_day?: number; duration_days?: number; percent_complete?: number }) => {
+    const row = await apiFetch<ProjectTaskOut>(`/api/v1/projects/${projectId}/tasks/${taskId}`, { method: "PATCH", body: JSON.stringify(body) });
+    invalidateProjectCache(projectId, "tasks");
+    return row;
+  },
+  deleteTask: async (projectId: string, taskId: string) => {
+    const res = await apiFetch<{ status: string }>(`/api/v1/projects/${projectId}/tasks/${taskId}`, { method: "DELETE" });
+    invalidateProjectCache(projectId, "tasks");
+    return res;
+  },
 };
 
 
@@ -222,7 +349,7 @@ export interface ValuationResult {
   low_value?: number | null;
   mid_value?: number | null;
   high_value?: number | null;
-  data_source?: { name: string; is_demo: boolean; effective_date: string; retrieved_at: string } | null;
+  data_source?: { name: string; is_demo: boolean; rate_status?: "verified" | "user_supplied" | "demo"; effective_date: string; retrieved_at: string } | null;
   disclaimer: string;
   finding: Finding;
 }
@@ -281,34 +408,69 @@ function withProject(path: string, projectId?: string): string {
 }
 
 export const toolsApi = {
-  planner: (body: { area_sqft: number; floors: number; quality_tier: string; building_type: string }, projectId?: string) =>
-    apiFetch<PlannerResult>(withProject("/api/v1/planner", projectId), { method: "POST", body: JSON.stringify(body) }),
-  valuation: (body: { location: string; area_sqft: number; age_years: number }, projectId?: string) =>
-    apiFetch<ValuationResult>(withProject("/api/v1/valuation", projectId), { method: "POST", body: JSON.stringify(body) }),
-  weather: (body: { location: string; activity: string }, projectId?: string) =>
-    apiFetch<WeatherResult>(withProject("/api/v1/weather", projectId), { method: "POST", body: JSON.stringify(body) }),
-  crack: (file: File, projectId?: string) => {
+  planner: async (body: { area_sqft: number; floors: number; quality_tier: string; building_type: string }, projectId?: string) => {
+    const res = await apiFetch<PlannerResult>(withProject("/api/v1/planner", projectId), { method: "POST", body: JSON.stringify(body) });
+    invalidateProjectCache(projectId, "findings");
+    return res;
+  },
+  valuation: async (
+    body: { location: string; area_sqft: number; age_years: number; custom_rate_per_sqft?: number; custom_rate_source?: string },
+    projectId?: string,
+  ) => {
+    const res = await apiFetch<ValuationResult>(withProject("/api/v1/valuation", projectId), { method: "POST", body: JSON.stringify(body) });
+    invalidateProjectCache(projectId, "findings");
+    return res;
+  },
+  weather: async (body: { location: string; activity: string }, projectId?: string) => {
+    const res = await apiFetch<WeatherResult>(withProject("/api/v1/weather", projectId), { method: "POST", body: JSON.stringify(body) });
+    invalidateProjectCache(projectId, "findings");
+    return res;
+  },
+  crack: async (file: File, projectId?: string) => {
     const fd = new FormData();
     fd.append("file", file);
-    return apiFetch<CrackResult>(withProject("/api/v1/crack", projectId), { method: "POST", body: fd });
+    const res = await apiFetch<CrackResult>(withProject("/api/v1/crack", projectId), { method: "POST", body: fd });
+    invalidateProjectCache(projectId, "findings");
+    return res;
   },
-  safety: (file: File, projectId?: string) => {
+  safety: async (file: File, projectId?: string) => {
     const fd = new FormData();
     fd.append("file", file);
-    return apiFetch<SafetyResult>(withProject("/api/v1/safety", projectId), { method: "POST", body: fd });
+    const res = await apiFetch<SafetyResult>(withProject("/api/v1/safety", projectId), { method: "POST", body: fd });
+    invalidateProjectCache(projectId, "findings");
+    return res;
   },
-  daily: (body: { tasks: { id: string; name: string; depends_on: string[]; required_resources: Record<string, number> }[]; completed_ids: string[]; available_resources: Record<string, number>; include_ai_summary: boolean }, projectId?: string) =>
-    apiFetch<DailyResult>(withProject("/api/v1/daily-assistant", projectId), { method: "POST", body: JSON.stringify(body) }),
-  chat: (body: { message: string; history: { role: string; content: string }[] }, projectId?: string) =>
-    apiFetch<ChatResult>(withProject("/api/v1/chat", projectId), { method: "POST", body: JSON.stringify(body) }),
+  daily: async (body: { tasks: { id: string; name: string; depends_on: string[]; required_resources: Record<string, number> }[]; completed_ids: string[]; available_resources: Record<string, number>; include_ai_summary: boolean }, projectId?: string) => {
+    const res = await apiFetch<DailyResult>(withProject("/api/v1/daily-assistant", projectId), { method: "POST", body: JSON.stringify(body) });
+    invalidateProjectCache(projectId, "findings");
+    return res;
+  },
+  chat: async (body: { message: string; history: { role: string; content: string }[] }, projectId?: string) => {
+    const res = await apiFetch<ChatResult>(withProject("/api/v1/chat", projectId), { method: "POST", body: JSON.stringify(body) });
+    invalidateProjectCache(projectId, "findings");
+    return res;
+  },
 };
 
 export const adminApi = {
   changePassword: (current_password: string, new_password: string) =>
     apiFetch<{ status: string }>("/api/v1/auth/change-password", { method: "POST", body: JSON.stringify({ current_password, new_password }) }),
   listRates: () => apiFetch<{ location: string; rate_per_sqft: number; currency: string; source: string; effective_date: string; is_demo: number }[]>("/api/v1/admin/rates"),
-  upsertRate: (body: { location: string; rate_per_sqft: number; currency: string; source: string; effective_date: string; is_demo: boolean }) =>
-    apiFetch<{ status: string }>("/api/v1/admin/rates", { method: "PUT", body: JSON.stringify(body) }),
+  upsertRate: async (body: { location: string; rate_per_sqft: number; currency: string; source: string; effective_date: string; is_demo: boolean }) => {
+    const res = await apiFetch<{ status: string }>("/api/v1/admin/rates", { method: "PUT", body: JSON.stringify(body) });
+    metaCache = null;
+    return res;
+  },
+  importRatesCsv: async (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await apiFetch<{ status: string; imported_count: number; locations: string[] }>("/api/v1/admin/rates/import", {
+      method: "POST",
+      body: fd,
+    });
+    metaCache = null;
+    return res;
+  },
   listUsers: () => apiFetch<UserPublic[]>("/api/v1/admin/users"),
   updateRole: (userId: string, role: string) =>
     apiFetch<{ status: string }>(`/api/v1/admin/users/${userId}/role`, { method: "PATCH", body: JSON.stringify({ role }) }),

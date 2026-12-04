@@ -1,0 +1,82 @@
+[
+  {
+    "id": "loc-bengaluru-in",
+    "name": "Bengaluru",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "country": "India",
+    "aliases": ["Bangalore", "Bengaluru Urban"],
+    "latitude": 12.9716,
+    "longitude": 77.5946
+  },
+  {
+    "id": "loc-chennai-in",
+    "name": "Chennai",
+    "district": "Chennai",
+    "state": "Tamil Nadu",
+    "country": "India",
+    "aliases": ["Madras"],
+    "latitude": 13.0827,
+    "longitude": 80.2707
+  },
+  {
+    "id": "loc-hyderabad-in",
+    "name": "Hyderabad",
+    "district": "Hyderabad",
+    "state": "Telangana",
+    "country": "India",
+    "aliases": ["Secunderabad"],
+    "latitude": 17.3850,
+    "longitude": 78.4867
+  },
+  {
+    "id": "loc-pune-in",
+    "name": "Pune",
+    "district": "Pune",
+    "state": "Maharashtra",
+    "country": "India",
+    "aliases": ["Poona"],
+    "latitude": 18.5204,
+    "longitude": 73.8567
+  },
+  {
+    "id": "loc-berhampur-in",
+    "name": "Berhampur",
+    "district": "Ganjam",
+    "state": "Odisha",
+    "country": "India",
+    "aliases": ["Brahmapur", "Berhampur Odisha"],
+    "latitude": 19.3150,
+    "longitude": 84.7941
+  },
+  {
+    "id": "loc-bhubaneswar-in",
+    "name": "Bhubaneswar",
+    "district": "Khordha",
+    "state": "Odisha",
+    "country": "India",
+    "aliases": ["BBSR"],
+    "latitude": 20.2961,
+    "longitude": 85.8245
+  },
+  {
+    "id": "loc-cuttack-in",
+    "name": "Cuttack",
+    "district": "Cuttack",
+    "state": "Odisha",
+    "country": "India",
+    "aliases": ["Kataka"],
+    "latitude": 20.4625,
+    "longitude": 85.8830
+  },
+  {
+    "id": "loc-puri-in",
+    "name": "Puri",
+    "district": "Puri",
+    "state": "Odisha",
+    "country": "India",
+    "aliases": [],
+    "latitude": 19.8135,
+    "longitude": 85.8312
+  }
+]

@@ -21,7 +21,7 @@ export function GlassPanel({
 
   return (
     <section
-      className={`st-glass rounded-xl p-5 ${interactiveClasses} ${className}`.trim()}
+      className={`st-glass relative focus-within:z-30 rounded-xl p-5 ${interactiveClasses} ${className}`.trim()}
       style={{ color: "var(--st-text)" }}
     >
       {(title || subtitle) && (

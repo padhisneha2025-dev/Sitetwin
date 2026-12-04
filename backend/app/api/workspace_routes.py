@@ -3,7 +3,7 @@ import json
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 
 from backend.app.api.deps import get_current_user, require_role
 from backend.app.core.config import load_assumptions
@@ -21,6 +21,8 @@ from backend.app.schemas.workspace import (
     RoleUpdateRequest,
 )
 from backend.app.services.auth_service import assert_project_member, record_audit, row_to_user
+from backend.app.services.location_service import search_locations as lookup_locations
+from backend.app.services.rate_service import import_rates_from_csv, upsert_valuation_rate
 
 workspace_router = APIRouter(prefix="/api/v1", tags=["Workspace & Admin"])
 
@@ -166,17 +168,29 @@ def list_rates(_user: UserPublic = Depends(require_role("admin"))) -> list[dict[
 
 @workspace_router.put("/admin/rates")
 def upsert_rate(req: RateUpsertRequest, user: UserPublic = Depends(require_role("admin"))) -> dict[str, Any]:
-    with closing(get_connection()) as conn:
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO valuation_rates (location, rate_per_sqft, currency, source, effective_date, is_demo)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (req.location.strip(), req.rate_per_sqft, req.currency.upper(), req.source.strip(), req.effective_date, int(req.is_demo)),
-        )
-        conn.commit()
-    record_audit(user.id, "RATE_UPSERT", f"rate:{req.location.strip()}", f"{req.rate_per_sqft} {req.currency}")
-    return {"status": "saved", "location": req.location.strip()}
+    return upsert_valuation_rate(
+        req.location,
+        req.rate_per_sqft,
+        req.currency,
+        req.source,
+        req.effective_date,
+        req.is_demo,
+        actor_user_id=user.id,
+    )
+
+
+@workspace_router.post("/admin/rates/import")
+async def import_rates_csv(
+    file: UploadFile = File(...), user: UserPublic = Depends(require_role("admin"))
+) -> dict[str, Any]:
+    raw = await file.read()
+    if len(raw) > 1_048_576:
+        raise AppError("CSV_TOO_LARGE", "CSV file exceeds 1 MB limit.", 422)
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise AppError("INVALID_CSV", "CSV must be UTF-8 encoded.", 422) from exc
+    return import_rates_from_csv(text, actor_user_id=user.id)
 
 
 @workspace_router.get("/admin/users")
@@ -207,3 +221,12 @@ def list_audit(_user: UserPublic = Depends(require_role("admin"))) -> list[dict[
     with closing(get_connection()) as conn:
         rows = conn.execute("SELECT * FROM audit_log ORDER BY created_at DESC LIMIT 50").fetchall()
     return [dict(r) for r in rows]
+
+
+@workspace_router.get("/locations/search")
+def search_locations(
+    q: str = Query(min_length=2, max_length=80),
+    _user: UserPublic = Depends(get_current_user),
+) -> list[dict[str, Any]]:
+    """Search cached/alias locations DB and live geocoding provider with rate status."""
+    return lookup_locations(q)

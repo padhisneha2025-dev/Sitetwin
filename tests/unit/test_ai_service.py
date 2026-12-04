@@ -41,3 +41,13 @@ def test_repeated_bad_json_raises_502() -> None:
         generate_structured("hi", _SampleOut, client=fake_client)
     assert exc.value.error_code == "AI_INVALID_JSON"
     assert exc.value.status_code == 502
+
+
+def test_placeholder_api_key_raises_503(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "your_gemini_api_key_here")
+    get_settings.cache_clear()
+    with pytest.raises(AppError) as exc:
+        generate_structured("hi", _SampleOut)
+    assert exc.value.error_code == "AI_NOT_CONFIGURED"
+    assert exc.value.status_code == 503
+    get_settings.cache_clear()

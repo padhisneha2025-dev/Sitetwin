@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Search } from "lucide-react";
 
 interface CommandItem {
@@ -19,18 +19,19 @@ export function CommandPalette({
 }) {
   const [query, setQuery] = useState("");
 
-  useEffect(() => {
-    if (!open) setQuery("");
-  }, [open]);
-
   if (!open) return null;
+
+  const handleClose = () => {
+    setQuery("");
+    onClose();
+  };
 
   const filtered = items.filter((item) =>
     `${item.category} ${item.label}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-20" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-20" onClick={handleClose}>
       <div
         role="dialog"
         aria-label="Command palette"
@@ -47,7 +48,7 @@ export function CommandPalette({
             className="w-full bg-transparent text-sm outline-none"
             style={{ color: "var(--st-text)" }}
           />
-          <button type="button" onClick={onClose} className="text-xs px-2 py-0.5 rounded border border-[var(--st-glass-border)]" style={{ color: "var(--st-text-muted)" }}>
+          <button type="button" onClick={handleClose} className="text-xs px-2 py-0.5 rounded border border-[var(--st-glass-border)]" style={{ color: "var(--st-text-muted)" }}>
             Esc
           </button>
         </div>
@@ -58,7 +59,7 @@ export function CommandPalette({
                 type="button"
                 onClick={() => {
                   item.onSelect();
-                  onClose();
+                  handleClose();
                 }}
                 className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5"
               >

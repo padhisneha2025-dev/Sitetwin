@@ -16,7 +16,7 @@ def _get_client(client: Any | None = None) -> tuple[Any, dict[str, Any]]:
     if client is not None:
         return client, ai_cfg
     api_key = get_settings().gemini_api_key.strip()
-    if not api_key:
+    if not api_key or api_key.startswith("your_"):
         raise AppError("AI_NOT_CONFIGURED", "Gemini API key is not configured.", status_code=503)
     timeout_ms = int(ai_cfg["timeout_seconds"]) * 1000
     return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_ms)), ai_cfg

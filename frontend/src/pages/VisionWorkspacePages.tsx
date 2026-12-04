@@ -38,7 +38,7 @@ export function CrackPage({ projectId }: { projectId?: string }) {
 
   return (
     <div className="space-y-4">
-      <GlassPanel title="4. Crack Observation (OpenCV)" subtitle="CLAHE + Canny + contour filter · Photos cannot determine structural safety">
+      <GlassPanel title="Crack Observation" subtitle="Surface edge & region detector · Photos cannot establish structural safety">
         <div
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
@@ -50,13 +50,13 @@ export function CrackPage({ projectId }: { projectId?: string }) {
         >
           <Upload className="h-5 w-5 mx-auto" style={{ color: "var(--st-accent)" }} aria-hidden="true" />
           <p className="text-xs" style={{ color: "var(--st-text-muted)" }}>
-            Drag &amp; drop a PNG/JPEG surface photo here, or select a file.
+            Drag &amp; drop a PNG or JPEG surface photo here, or select a file.
           </p>
-          <input type="file" accept="image/png,image/jpeg" aria-label="Upload surface crack photo" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="text-xs" />
+          <input type="file" accept="image/png,image/jpeg" aria-label="Upload surface crack photo" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="text-xs min-h-[44px]" />
           {file && (
             <div className="pt-2">
-              <button type="button" onClick={analyze} disabled={loading} className="rounded-lg px-4 py-2 text-xs font-semibold" style={{ backgroundColor: "var(--st-accent)", color: "var(--st-on-accent)" }}>
-                {loading ? "Running OpenCV..." : `Analyze ${file.name}`}
+              <button type="button" onClick={analyze} disabled={loading} className="rounded-lg px-4 py-2 min-h-[44px] text-xs font-semibold" style={{ backgroundColor: "var(--st-accent)", color: "var(--st-on-accent)" }}>
+                {loading ? "Analyzing image..." : `Analyze ${file.name}`}
               </button>
             </div>
           )}
@@ -78,10 +78,10 @@ export function CrackPage({ projectId }: { projectId?: string }) {
                 />
               )}
             </div>
-            <label className="mt-3 flex items-center gap-3 text-xs">
+            <label className="mt-3 flex items-center gap-3 text-xs min-h-[44px]">
               <span style={{ color: "var(--st-text-muted)" }}>Original</span>
-              <input type="range" min={0} max={100} value={slider} onChange={(e) => setSlider(Number(e.target.value))} className="flex-1" />
-              <span style={{ color: "var(--st-accent)" }}>OpenCV Overlay</span>
+              <input type="range" min={0} max={100} value={slider} onChange={(e) => setSlider(Number(e.target.value))} className="flex-1 min-h-[44px] touch-pan-y" />
+              <span style={{ color: "var(--st-accent)" }}>Highlighted</span>
             </label>
             <p className="mt-2 text-xs" style={{ color: "var(--st-warn)" }}>{result.disclaimer}</p>
             <FindingPanel finding={result.finding} />
@@ -148,10 +148,10 @@ export function SafetyPage({ projectId }: { projectId?: string }) {
 
   return (
     <div className="space-y-4">
-      <GlassPanel title="5. Safety Image Workspace" subtitle="Upload site photo for Gemini Vision screening + Claim Verifier (no live camera streams)">
+      <GlassPanel title="Safety Check" subtitle="Upload site photo for hazard screening with verified observations">
         <form onSubmit={screenPhoto} className="flex flex-wrap items-center gap-3">
-          <input type="file" accept="image/png,image/jpeg" aria-label="Upload site safety photo" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="text-xs" />
-          <button type="submit" disabled={!file || loading} className="rounded-lg px-4 py-2 text-xs font-semibold" style={{ backgroundColor: "var(--st-accent)", color: "var(--st-on-accent)" }}>
+          <input type="file" accept="image/png,image/jpeg" aria-label="Upload site safety photo" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="text-xs min-h-[44px]" />
+          <button type="submit" disabled={!file || loading} className="rounded-lg px-4 py-2 min-h-[44px] text-xs font-semibold" style={{ backgroundColor: "var(--st-accent)", color: "var(--st-on-accent)" }}>
             {loading ? "Screening Photo..." : "Run Safety Screen"}
           </button>
         </form>

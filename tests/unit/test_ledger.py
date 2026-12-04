@@ -25,3 +25,14 @@ def test_save_and_list_findings_round_trip(tmp_path: Path) -> None:
     assert len(planner_rows) == 1
     assert planner_rows[0].claim == "400 bags cement"
     assert planner_rows[0].evidence[0].source_type == "formula"
+
+
+def test_init_db_enables_wal_mode(tmp_path: Path) -> None:
+    from contextlib import closing
+    from backend.app.db.database import get_connection
+
+    db = tmp_path / "wal.db"
+    init_db(db)
+    with closing(get_connection(db)) as conn:
+        mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+    assert str(mode).lower() == "wal"

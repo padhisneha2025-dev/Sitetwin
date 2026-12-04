@@ -74,4 +74,46 @@ def test_admin_rate_and_role_editors_require_admin_and_audit(
         assert put.status_code == 200
         audit = client.get("/api/v1/admin/audit", headers=adm_headers).json()
         assert any(row["action"] == "RATE_UPSERT" for row in audit)
+
+        csv_bytes = b"location,rate_per_sqft,currency,source,effective_date,is_demo\nPuri,5200,INR,District Registry,2026-12-03,0\n"
+        assert client.post("/api/v1/admin/rates/import", headers=mgr_headers, files={"file": ("rates.csv", csv_bytes, "text/csv")}).status_code == 403
+        imp = client.post("/api/v1/admin/rates/import", headers=adm_headers, files={"file": ("rates.csv", csv_bytes, "text/csv")})
+        assert imp.status_code == 200
+        assert imp.json()["imported_count"] == 1
+        audit_after = client.get("/api/v1/admin/audit", headers=adm_headers).json()
+        assert any(row["action"] == "RATE_CSV_IMPORT" for row in audit_after)
+
+        bad_proj = client.post("/api/v1/projects", headers=mgr_headers, json={"name": "Bad; Name", "location": "Pune"})
+        assert bad_proj.status_code == 422
+    get_settings.cache_clear()
+
+
+def test_location_search_returns_rated_city_and_unrated_hierarchy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import httpx
+
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "loc.db"))
+    get_settings.cache_clear()
+    monkeypatch.setattr(
+        "backend.app.services.location_service.httpx.get",
+        lambda *_a, **_kw: (_ for _ in ()).throw(httpx.ConnectError("offline")),
+    )
+    with TestClient(app) as client:
+        headers = register_and_login(client)
+        rated = client.get("/api/v1/locations/search?q=Pun", headers=headers)
+        assert rated.status_code == 200
+        assert any(item["name"] == "Pune" and item["has_rate"] is True and item["rate_status"] == "Rated" for item in rated.json())
+
+        unrated = client.get("/api/v1/locations/search?q=Ber", headers=headers)
+        assert unrated.status_code == 200
+        rows = unrated.json()
+        assert any(
+            item["name"] == "Berhampur"
+            and "Ganjam" in item["hierarchy_path"]
+            and "Odisha" in item["hierarchy_path"]
+            and item["has_rate"] is False
+            and item["rate_status"] == "No rate data"
+            for item in rows
+        )
     get_settings.cache_clear()

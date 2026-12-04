@@ -6,7 +6,8 @@ from backend.app.core.config import load_assumptions, Settings
 def test_load_assumptions_reads_version_and_ai_model() -> None:
     assumptions = load_assumptions(Path("config/assumptions.yaml"))
     assert assumptions["config_version"] == "1.0.0"
-    assert assumptions["ai"]["model_id"] == "gemini-2.5-flash"
+    assert assumptions["ai"]["model_id"] == "gemini-3.5-flash-lite"
+    assert assumptions["ai"]["timeout_seconds"] >= 30
     assert assumptions["uploads"]["max_image_bytes"] == 5242880
 
 

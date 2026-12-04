@@ -12,16 +12,11 @@ export function LoginPage({ onAuthSuccess, googleConfigured }: LoginPageProps) {
     <main className="min-h-screen grid lg:grid-cols-2">
       <section className="relative flex flex-col justify-between p-8 lg:p-14 border-b lg:border-b-0 lg:border-r border-[var(--st-glass-border)]">
         <div className="flex items-center gap-3">
-          <span
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg font-bold text-sm"
-            style={{ backgroundColor: "var(--st-accent)", color: "var(--st-on-accent)" }}
-          >
-            ST
-          </span>
+          <img src="/brand/sitetwin-mark.svg" alt="SiteTwin logo" className="h-9 w-9 rounded-lg shrink-0" />
           <div>
             <span className="text-lg font-semibold tracking-tight">SiteTwin</span>
             <p className="text-xs" style={{ color: "var(--st-text-muted)" }}>
-              Site Control Room · Evidence-Grounded Operations
+              Site Control Room · Construction Operations
             </p>
           </div>
         </div>
@@ -31,7 +26,7 @@ export function LoginPage({ onAuthSuccess, googleConfigured }: LoginPageProps) {
             className="inline-block rounded-full border border-[var(--st-glass-border)] px-3 py-1 text-xs uppercase tracking-widest"
             style={{ color: "var(--st-brass)" }}
           >
-            Abstract Control-Grid Backdrop
+            Site Control Room
           </span>
           <h1 className="text-3xl lg:text-4xl font-bold leading-tight tracking-tight">
             Evidence-grounded site operations, built for auditability.

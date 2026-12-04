@@ -6,9 +6,11 @@ from backend.app.schemas.common import Finding
 
 
 class DailyTaskInput(BaseModel):
-    id: str = Field(min_length=1, max_length=32)
+    id: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=120)
     depends_on: list[str] = Field(default_factory=list)
+    start_day: int = Field(default=0, ge=0, le=365)
+    duration_days: int = Field(default=1, ge=1, le=365)
     required_resources: dict[str, int] = Field(default_factory=dict)
 
 

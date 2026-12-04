@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -46,6 +46,7 @@ class WarningItem(BaseModel):
 class DataSource(BaseModel):
     name: str
     is_demo: bool = False
+    rate_status: Literal["verified", "user_supplied", "demo"] = "verified"
     effective_date: str
     retrieved_at: str = Field(default_factory=utc_now_iso)
 
@@ -60,6 +61,8 @@ class Finding(BaseModel):
     evidence: list[Evidence] = Field(default_factory=list)
     assumptions_used: list[Assumption] = Field(default_factory=list)
     confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    amount_value: Optional[float] = None
+    amount_unit: Optional[str] = None
     warnings: list[WarningItem] = Field(default_factory=list)
 
 

@@ -52,3 +52,33 @@ def test_safety_daily_and_chat_endpoints_mocked(
         assert client.post("/api/v1/chat", headers=headers, json={"message": "", "history": []}).status_code == 422
 
     get_settings.cache_clear()
+
+
+def test_daily_assistant_accepts_gantt_uuid_tasks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "daily_gantt.db"))
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    get_settings.cache_clear()
+
+    with TestClient(app) as client:
+        headers = register_and_login(client)
+        proj = client.post("/api/v1/projects", headers=headers, json={"name": "Tower A", "location": "Pune"}).json()
+        created = client.post(
+            f"/api/v1/projects/{proj['id']}/tasks",
+            headers=headers,
+            json={"name": "Slab Pour", "start_day": 0, "duration_days": 2, "required_resources": {"workers": 4}},
+        )
+        assert created.status_code == 201
+        gantt_tasks = client.get(f"/api/v1/projects/{proj['id']}/tasks", headers=headers).json()
+        assert len(gantt_tasks[0]["id"]) == 36
+
+        resp = client.post(
+            f"/api/v1/daily-assistant?project_id={proj['id']}",
+            headers=headers,
+            json={"tasks": gantt_tasks, "completed_ids": [], "available_resources": {"workers": 6}, "include_ai_summary": False},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["ready_tasks"] == [gantt_tasks[0]["id"]]
+
+    get_settings.cache_clear()

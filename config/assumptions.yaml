@@ -3,8 +3,8 @@ effective_date: "2026-12-02"
 
 ai:
   provider: "google-genai"
-  model_id: "gemini-2.5-flash"
-  timeout_seconds: 20
+  model_id: "gemini-3.5-flash-lite"
+  timeout_seconds: 45
   max_retries: 1
   max_chat_history_turns: 8
 
@@ -53,6 +53,9 @@ valuation:
     value: 0.10
     unit: "ratio"
     source: "Low/high valuation band (+/- 10%)"
+  custom_rate_limits:
+    min: 100
+    max: 1000000
 
 
 weather:
@@ -98,6 +101,18 @@ crack:
 gantt:
   default_horizon_days: 30
   default_duration_days: 3
+
+locations:
+  geocode_url: "https://geocoding-api.open-meteo.com/v1/search"
+  timeout_seconds: 5
+  max_retries: 2
+  cache_ttl_days: 30
+  max_results: 8
+
+formatting:
+  locale: "en-IN"
+  currency: "INR"
+  maximum_fraction_digits: 2
 
 
 auth:

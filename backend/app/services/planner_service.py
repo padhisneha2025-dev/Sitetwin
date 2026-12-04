@@ -58,8 +58,10 @@ def run_planner(
     ]
     finding = Finding(
         module="planner",
-        claim=f"Estimated {metrics['estimated_cost_inr']:,.2f} INR for {metrics['total_built_up_sqft']} sqft ({req.quality_tier})",
+        claim=f"Estimated {metrics['estimated_cost_inr']} INR for {metrics['total_built_up_sqft']} sqft ({req.quality_tier})",
         provenance=Provenance.CALCULATED,
+        amount_value=float(metrics["estimated_cost_inr"]),
+        amount_unit="INR",
         evidence=[Evidence(source_type="formula", reference="config/assumptions.yaml", detail=f"area={req.area_sqft} * floors={req.floors}")],
         assumptions_used=assumptions_used,
         warnings=[WarningItem(code="PRELIMINARY_ONLY", message=DISCLAIMER, severity="info")],

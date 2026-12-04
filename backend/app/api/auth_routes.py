@@ -148,5 +148,7 @@ def get_meta_options(_user: UserPublic = Depends(get_current_user)) -> dict[str,
         "valuation_locations": locations,
         "roles": list(cfg["auth"]["roles"]),
         "gantt_horizon_days": int(cfg["gantt"]["default_horizon_days"]),
+        "custom_rate_limits": dict(cfg["valuation"].get("custom_rate_limits", {"min": 100, "max": 1000000})),
+        "formatting": dict(cfg.get("formatting", {"locale": "en-IN", "currency": "INR", "maximum_fraction_digits": 2})),
         "config_version": cfg["config_version"],
     }

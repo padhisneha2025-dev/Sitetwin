@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     assumptions_path: Path = Path("config/assumptions.yaml")
     db_path: Path = Path("data/sitetwin.db")
     seed_rates_path: Path = Path("data/rates_seed.json")
+    seed_locations_path: Path = Path("data/locations_seed.json")
     upload_dir: Path = Path("data/uploads")
     google_client_id: str = ""
     google_client_secret: str = ""

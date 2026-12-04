@@ -2,16 +2,20 @@ import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 import {
   authApi,
+  clearWorkspaceCache,
   metaApi,
   projectsApi,
   setAccessToken,
+  setOnSessionExpired,
+  subscribeWorkspaceCache,
   workspaceApi,
   type MetaOptions,
   type ProjectOut,
   type TokenResponse,
   type UserPublic,
 } from './api/client'
-import { AppShell, NAV_ITEMS, type NavKey } from './components/AppShell'
+import { AppShell, type AlertItem } from './components/AppShell'
+import { NAV_ITEMS, type NavKey } from './components/nav'
 import { CommandPalette } from './components/CommandPalette'
 import GlassPanel from './components/GlassPanel'
 import { DashboardPage } from './pages/DashboardPage'
@@ -20,6 +24,7 @@ import { LoginPage } from './pages/LoginPage'
 import { PlannerPage, ValuationPage } from './pages/PlannerAndValuationPages'
 import { CrackPage, SafetyPage } from './pages/VisionWorkspacePages'
 import { ChatbotPage, DailyPage, WeatherPage } from './pages/WeatherAndChatPages'
+import { configureFormatting, formatFindingClaim } from './utils/format'
 
 function App() {
   const [user, setUser] = useState<UserPublic | null>(null)
@@ -33,6 +38,20 @@ function App() {
   const [reduceTransparency, setReduceTransparency] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [alertCount, setAlertCount] = useState(0)
+  const [alerts, setAlerts] = useState<AlertItem[]>([])
+  const [cacheEpoch, setCacheEpoch] = useState(0)
+
+  useEffect(() => {
+    setOnSessionExpired(() => {
+      setUser(null)
+      setProjects([])
+      setActiveProjectId('')
+      setMeta(null)
+    })
+    return () => setOnSessionExpired(null)
+  }, [])
+
+  useEffect(() => subscribeWorkspaceCache(() => setCacheEpoch((n) => n + 1)), [])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -57,6 +76,7 @@ function App() {
 
   const loadWorkspace = useCallback(async () => {
     const [projList, opts] = await Promise.all([projectsApi.list(), metaApi.options()])
+    configureFormatting(opts.formatting)
     setProjects(projList)
     setMeta(opts)
     setActiveProjectId((prev) => (projList.some((p) => p.id === prev) ? prev : (projList[0]?.id ?? '')))
@@ -81,15 +101,39 @@ function App() {
   }, [loadWorkspace])
 
   useEffect(() => {
-    if (!activeProjectId) {
-      setAlertCount(0)
-      return
+    if (!activeProjectId) return
+    let active = true
+    Promise.all([workspaceApi.summary(activeProjectId), workspaceApi.listTasks(activeProjectId).catch(() => [])])
+      .then(([s, taskRows]) => {
+        if (!active) return
+        setAlertCount(s.uncertain_count + s.conflict_count)
+        const uncertainAlerts: AlertItem[] = s.recent_findings
+          .filter((f) => f.provenance === 'UNCERTAIN')
+          .map((f) => ({
+            id: f.id,
+            source: `${f.module} · UNCERTAIN`,
+            summary: formatFindingClaim(f.claim),
+            nav: 'risk',
+          }))
+        const conflictAlerts: AlertItem[] = taskRows.flatMap((t) =>
+          t.conflicts.map((c, idx) => ({
+            id: `${t.id}-conf-${idx}`,
+            source: `schedule · ${t.name}`,
+            summary: c,
+            nav: 'gantt' as NavKey,
+          })),
+        )
+        setAlerts([...conflictAlerts, ...uncertainAlerts])
+      })
+      .catch(() => {
+        if (!active) return
+        setAlertCount(0)
+        setAlerts([])
+      })
+    return () => {
+      active = false
     }
-    workspaceApi
-      .summary(activeProjectId)
-      .then((s) => setAlertCount(s.uncertain_count + s.conflict_count))
-      .catch(() => setAlertCount(0))
-  }, [activeProjectId, activeNav])
+  }, [activeProjectId, cacheEpoch])
 
   const handleAuthSuccess = async (data: TokenResponse) => {
     setAccessToken(data.access_token)
@@ -105,6 +149,7 @@ function App() {
 
   const handleSignOut = async () => {
     await authApi.logout()
+    clearWorkspaceCache()
     setUser(null)
     setProjects([])
     setActiveProjectId('')
@@ -151,7 +196,8 @@ function App() {
         activeProjectId={activeProjectId}
         onSelectProject={setActiveProjectId}
         onCreateProject={handleCreateProject}
-        alertCount={alertCount}
+        alertCount={activeProjectId ? alertCount : 0}
+        alerts={activeProjectId ? alerts : []}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         reduceTransparency={reduceTransparency}
